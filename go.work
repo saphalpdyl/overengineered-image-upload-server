@@ -1,0 +1,10 @@
+go 1.26.10
+
+use (
+	./gen
+	./pkg
+	./services/blobstore
+	./services/catalog
+	./services/gateway
+	./services/processor
+)

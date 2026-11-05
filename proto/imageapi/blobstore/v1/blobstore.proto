@@ -1,0 +1,6 @@
+syntax = "proto3";
+
+package imageapi.blobstore.v1;
+
+// BlobStoreService will own stored image bytes. RPCs to be defined.
+service BlobStoreService {}

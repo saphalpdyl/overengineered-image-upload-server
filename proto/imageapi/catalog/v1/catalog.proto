@@ -1,0 +1,6 @@
+syntax = "proto3";
+
+package imageapi.catalog.v1;
+
+// CatalogService will own image records (metadata). RPCs to be defined.
+service CatalogService {}
