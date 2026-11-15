@@ -3,3 +3,85 @@
 //   sqlc v1.31.1
 
 package sqlcdb
+
+import (
+	"database/sql/driver"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type ProcessingStatus string
+
+const (
+	ProcessingStatusPending ProcessingStatus = "pending"
+	ProcessingStatusReady   ProcessingStatus = "ready"
+	ProcessingStatusFailed  ProcessingStatus = "failed"
+)
+
+func (e *ProcessingStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ProcessingStatus(s)
+	case string:
+		*e = ProcessingStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ProcessingStatus: %T", src)
+	}
+	return nil
+}
+
+type NullProcessingStatus struct {
+	ProcessingStatus ProcessingStatus
+	Valid            bool // Valid is true if ProcessingStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullProcessingStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.ProcessingStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ProcessingStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullProcessingStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ProcessingStatus), nil
+}
+
+func (e ProcessingStatus) Valid() bool {
+	switch e {
+	case ProcessingStatusPending,
+		ProcessingStatusReady,
+		ProcessingStatusFailed:
+		return true
+	}
+	return false
+}
+
+type Image struct {
+	ID               uuid.UUID
+	BlobDigest       string
+	SizeBytes        int64
+	ContentType      string
+	OriginalFilename string
+	Status           ProcessingStatus
+	Width            *int32
+	Height           *int32
+	ThumbnailDigest  *string
+	ProcessingError  *string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type ImageTag struct {
+	ImageID uuid.UUID
+	Key     string
+	Value   string
+}

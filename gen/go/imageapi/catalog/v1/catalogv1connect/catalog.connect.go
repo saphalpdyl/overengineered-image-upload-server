@@ -6,8 +6,11 @@ package catalogv1connect
 
 import (
 	connect "connectrpc.com/connect"
-	_ "github.com/saphal/overengineered-image-upload-api/gen/go/imageapi/catalog/v1"
+	context "context"
+	errors "errors"
+	v1 "github.com/saphal/overengineered-image-upload-api/gen/go/imageapi/catalog/v1"
 	http "net/http"
+	strings "strings"
 )
 
 // This is a compile-time assertion to ensure that this generated file and the connect package are
@@ -22,8 +25,38 @@ const (
 	CatalogServiceName = "imageapi.catalog.v1.CatalogService"
 )
 
+// These constants are the fully-qualified names of the RPCs defined in this package. They're
+// exposed at runtime as Spec.Procedure and as the final two segments of the HTTP route.
+//
+// Note that these are different from the fully-qualified method names used by
+// google.golang.org/protobuf/reflect/protoreflect. To convert from these constants to
+// reflection-formatted method names, remove the leading slash and convert the remaining slash to a
+// period.
+const (
+	// CatalogServiceCreateImageProcedure is the fully-qualified name of the CatalogService's
+	// CreateImage RPC.
+	CatalogServiceCreateImageProcedure = "/imageapi.catalog.v1.CatalogService/CreateImage"
+	// CatalogServiceGetImageProcedure is the fully-qualified name of the CatalogService's GetImage RPC.
+	CatalogServiceGetImageProcedure = "/imageapi.catalog.v1.CatalogService/GetImage"
+	// CatalogServiceListImagesProcedure is the fully-qualified name of the CatalogService's ListImages
+	// RPC.
+	CatalogServiceListImagesProcedure = "/imageapi.catalog.v1.CatalogService/ListImages"
+	// CatalogServiceUpdateImageTagsProcedure is the fully-qualified name of the CatalogService's
+	// UpdateImageTags RPC.
+	CatalogServiceUpdateImageTagsProcedure = "/imageapi.catalog.v1.CatalogService/UpdateImageTags"
+	// CatalogServiceCompleteProcessingProcedure is the fully-qualified name of the CatalogService's
+	// CompleteProcessing RPC.
+	CatalogServiceCompleteProcessingProcedure = "/imageapi.catalog.v1.CatalogService/CompleteProcessing"
+)
+
 // CatalogServiceClient is a client for the imageapi.catalog.v1.CatalogService service.
 type CatalogServiceClient interface {
+	CreateImage(context.Context, *connect.Request[v1.CreateImageRequest]) (*connect.Response[v1.CreateImageResponse], error)
+	GetImage(context.Context, *connect.Request[v1.GetImageRequest]) (*connect.Response[v1.GetImageResponse], error)
+	ListImages(context.Context, *connect.Request[v1.ListImagesRequest]) (*connect.Response[v1.ListImagesResponse], error)
+	UpdateImageTags(context.Context, *connect.Request[v1.UpdateImageTagsRequest]) (*connect.Response[v1.UpdateImageTagsResponse], error)
+	// Called by the processor when processing finishes.
+	CompleteProcessing(context.Context, *connect.Request[v1.CompleteProcessingRequest]) (*connect.Response[v1.CompleteProcessingResponse], error)
 }
 
 // NewCatalogServiceClient constructs a client for the imageapi.catalog.v1.CatalogService service.
@@ -34,15 +67,84 @@ type CatalogServiceClient interface {
 // The URL supplied here should be the base URL for the Connect or gRPC server (for example,
 // http://api.acme.com or https://acme.com/grpc).
 func NewCatalogServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) CatalogServiceClient {
-	return &catalogServiceClient{}
+	baseURL = strings.TrimRight(baseURL, "/")
+	catalogServiceMethods := v1.File_imageapi_catalog_v1_catalog_proto.Services().ByName("CatalogService").Methods()
+	return &catalogServiceClient{
+		createImage: connect.NewClient[v1.CreateImageRequest, v1.CreateImageResponse](
+			httpClient,
+			baseURL+CatalogServiceCreateImageProcedure,
+			connect.WithSchema(catalogServiceMethods.ByName("CreateImage")),
+			connect.WithClientOptions(opts...),
+		),
+		getImage: connect.NewClient[v1.GetImageRequest, v1.GetImageResponse](
+			httpClient,
+			baseURL+CatalogServiceGetImageProcedure,
+			connect.WithSchema(catalogServiceMethods.ByName("GetImage")),
+			connect.WithClientOptions(opts...),
+		),
+		listImages: connect.NewClient[v1.ListImagesRequest, v1.ListImagesResponse](
+			httpClient,
+			baseURL+CatalogServiceListImagesProcedure,
+			connect.WithSchema(catalogServiceMethods.ByName("ListImages")),
+			connect.WithClientOptions(opts...),
+		),
+		updateImageTags: connect.NewClient[v1.UpdateImageTagsRequest, v1.UpdateImageTagsResponse](
+			httpClient,
+			baseURL+CatalogServiceUpdateImageTagsProcedure,
+			connect.WithSchema(catalogServiceMethods.ByName("UpdateImageTags")),
+			connect.WithClientOptions(opts...),
+		),
+		completeProcessing: connect.NewClient[v1.CompleteProcessingRequest, v1.CompleteProcessingResponse](
+			httpClient,
+			baseURL+CatalogServiceCompleteProcessingProcedure,
+			connect.WithSchema(catalogServiceMethods.ByName("CompleteProcessing")),
+			connect.WithClientOptions(opts...),
+		),
+	}
 }
 
 // catalogServiceClient implements CatalogServiceClient.
 type catalogServiceClient struct {
+	createImage        *connect.Client[v1.CreateImageRequest, v1.CreateImageResponse]
+	getImage           *connect.Client[v1.GetImageRequest, v1.GetImageResponse]
+	listImages         *connect.Client[v1.ListImagesRequest, v1.ListImagesResponse]
+	updateImageTags    *connect.Client[v1.UpdateImageTagsRequest, v1.UpdateImageTagsResponse]
+	completeProcessing *connect.Client[v1.CompleteProcessingRequest, v1.CompleteProcessingResponse]
+}
+
+// CreateImage calls imageapi.catalog.v1.CatalogService.CreateImage.
+func (c *catalogServiceClient) CreateImage(ctx context.Context, req *connect.Request[v1.CreateImageRequest]) (*connect.Response[v1.CreateImageResponse], error) {
+	return c.createImage.CallUnary(ctx, req)
+}
+
+// GetImage calls imageapi.catalog.v1.CatalogService.GetImage.
+func (c *catalogServiceClient) GetImage(ctx context.Context, req *connect.Request[v1.GetImageRequest]) (*connect.Response[v1.GetImageResponse], error) {
+	return c.getImage.CallUnary(ctx, req)
+}
+
+// ListImages calls imageapi.catalog.v1.CatalogService.ListImages.
+func (c *catalogServiceClient) ListImages(ctx context.Context, req *connect.Request[v1.ListImagesRequest]) (*connect.Response[v1.ListImagesResponse], error) {
+	return c.listImages.CallUnary(ctx, req)
+}
+
+// UpdateImageTags calls imageapi.catalog.v1.CatalogService.UpdateImageTags.
+func (c *catalogServiceClient) UpdateImageTags(ctx context.Context, req *connect.Request[v1.UpdateImageTagsRequest]) (*connect.Response[v1.UpdateImageTagsResponse], error) {
+	return c.updateImageTags.CallUnary(ctx, req)
+}
+
+// CompleteProcessing calls imageapi.catalog.v1.CatalogService.CompleteProcessing.
+func (c *catalogServiceClient) CompleteProcessing(ctx context.Context, req *connect.Request[v1.CompleteProcessingRequest]) (*connect.Response[v1.CompleteProcessingResponse], error) {
+	return c.completeProcessing.CallUnary(ctx, req)
 }
 
 // CatalogServiceHandler is an implementation of the imageapi.catalog.v1.CatalogService service.
 type CatalogServiceHandler interface {
+	CreateImage(context.Context, *connect.Request[v1.CreateImageRequest]) (*connect.Response[v1.CreateImageResponse], error)
+	GetImage(context.Context, *connect.Request[v1.GetImageRequest]) (*connect.Response[v1.GetImageResponse], error)
+	ListImages(context.Context, *connect.Request[v1.ListImagesRequest]) (*connect.Response[v1.ListImagesResponse], error)
+	UpdateImageTags(context.Context, *connect.Request[v1.UpdateImageTagsRequest]) (*connect.Response[v1.UpdateImageTagsResponse], error)
+	// Called by the processor when processing finishes.
+	CompleteProcessing(context.Context, *connect.Request[v1.CompleteProcessingRequest]) (*connect.Response[v1.CompleteProcessingResponse], error)
 }
 
 // NewCatalogServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -51,8 +153,49 @@ type CatalogServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewCatalogServiceHandler(svc CatalogServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	catalogServiceMethods := v1.File_imageapi_catalog_v1_catalog_proto.Services().ByName("CatalogService").Methods()
+	catalogServiceCreateImageHandler := connect.NewUnaryHandler(
+		CatalogServiceCreateImageProcedure,
+		svc.CreateImage,
+		connect.WithSchema(catalogServiceMethods.ByName("CreateImage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	catalogServiceGetImageHandler := connect.NewUnaryHandler(
+		CatalogServiceGetImageProcedure,
+		svc.GetImage,
+		connect.WithSchema(catalogServiceMethods.ByName("GetImage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	catalogServiceListImagesHandler := connect.NewUnaryHandler(
+		CatalogServiceListImagesProcedure,
+		svc.ListImages,
+		connect.WithSchema(catalogServiceMethods.ByName("ListImages")),
+		connect.WithHandlerOptions(opts...),
+	)
+	catalogServiceUpdateImageTagsHandler := connect.NewUnaryHandler(
+		CatalogServiceUpdateImageTagsProcedure,
+		svc.UpdateImageTags,
+		connect.WithSchema(catalogServiceMethods.ByName("UpdateImageTags")),
+		connect.WithHandlerOptions(opts...),
+	)
+	catalogServiceCompleteProcessingHandler := connect.NewUnaryHandler(
+		CatalogServiceCompleteProcessingProcedure,
+		svc.CompleteProcessing,
+		connect.WithSchema(catalogServiceMethods.ByName("CompleteProcessing")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/imageapi.catalog.v1.CatalogService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case CatalogServiceCreateImageProcedure:
+			catalogServiceCreateImageHandler.ServeHTTP(w, r)
+		case CatalogServiceGetImageProcedure:
+			catalogServiceGetImageHandler.ServeHTTP(w, r)
+		case CatalogServiceListImagesProcedure:
+			catalogServiceListImagesHandler.ServeHTTP(w, r)
+		case CatalogServiceUpdateImageTagsProcedure:
+			catalogServiceUpdateImageTagsHandler.ServeHTTP(w, r)
+		case CatalogServiceCompleteProcessingProcedure:
+			catalogServiceCompleteProcessingHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -61,3 +204,23 @@ func NewCatalogServiceHandler(svc CatalogServiceHandler, opts ...connect.Handler
 
 // UnimplementedCatalogServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedCatalogServiceHandler struct{}
+
+func (UnimplementedCatalogServiceHandler) CreateImage(context.Context, *connect.Request[v1.CreateImageRequest]) (*connect.Response[v1.CreateImageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.catalog.v1.CatalogService.CreateImage is not implemented"))
+}
+
+func (UnimplementedCatalogServiceHandler) GetImage(context.Context, *connect.Request[v1.GetImageRequest]) (*connect.Response[v1.GetImageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.catalog.v1.CatalogService.GetImage is not implemented"))
+}
+
+func (UnimplementedCatalogServiceHandler) ListImages(context.Context, *connect.Request[v1.ListImagesRequest]) (*connect.Response[v1.ListImagesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.catalog.v1.CatalogService.ListImages is not implemented"))
+}
+
+func (UnimplementedCatalogServiceHandler) UpdateImageTags(context.Context, *connect.Request[v1.UpdateImageTagsRequest]) (*connect.Response[v1.UpdateImageTagsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.catalog.v1.CatalogService.UpdateImageTags is not implemented"))
+}
+
+func (UnimplementedCatalogServiceHandler) CompleteProcessing(context.Context, *connect.Request[v1.CompleteProcessingRequest]) (*connect.Response[v1.CompleteProcessingResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.catalog.v1.CatalogService.CompleteProcessing is not implemented"))
+}

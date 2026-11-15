@@ -2,5 +2,51 @@ syntax = "proto3";
 
 package imageapi.blobstore.v1;
 
-// BlobStoreService will own stored image bytes. RPCs to be defined.
-service BlobStoreService {}
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// BlobStoreService stores image bytes, addressed by their SHA-256 digest.
+// Uploading identical bytes twice stores them once.
+service BlobStoreService {
+  // First message carries the filename, the rest carry chunks.
+  rpc UploadBlob(stream UploadBlobRequest) returns (UploadBlobResponse);
+  rpc GetBlob(GetBlobRequest) returns (GetBlobResponse);
+  // First message carries blob metadata, the rest carry chunks.
+  rpc DownloadBlob(DownloadBlobRequest) returns (stream DownloadBlobResponse);
+}
+
+message Blob {
+  string digest = 1;
+  int64 size_bytes = 2;
+  string content_type = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message UploadBlobRequest {
+  oneof payload {
+    string filename = 1;
+    bytes chunk = 2 [(buf.validate.field).bytes.max_len = 1048576];
+  }
+}
+
+message UploadBlobResponse {
+  Blob blob = 1;
+  bool deduplicated = 2;
+}
+
+message GetBlobRequest {
+  string digest = 1 [(buf.validate.field).string.pattern = "^sha256:[0-9a-f]{64}$"];
+}
+
+message GetBlobResponse {
+  Blob blob = 1;
+}
+
+message DownloadBlobRequest {
+  string digest = 1 [(buf.validate.field).string.pattern = "^sha256:[0-9a-f]{64}$"];
+}
+
+message DownloadBlobResponse {
+  Blob blob = 1;
+  bytes chunk = 2;
+}

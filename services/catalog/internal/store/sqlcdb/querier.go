@@ -6,12 +6,25 @@ package sqlcdb
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
+	CompleteProcessing(ctx context.Context, arg CompleteProcessingParams) (Image, error)
+	DeleteTags(ctx context.Context, imageID uuid.UUID, keys []string) error
+	GetImage(ctx context.Context, id uuid.UUID) (Image, error)
+	GetImageForUpdate(ctx context.Context, id uuid.UUID) (Image, error)
+	InsertImage(ctx context.Context, arg InsertImageParams) (Image, error)
+	// tag_keys and tag_values are parallel arrays; every pair must match.
+	ListImages(ctx context.Context, arg ListImagesParams) ([]Image, error)
+	ListTagsForImage(ctx context.Context, imageID uuid.UUID) ([]ListTagsForImageRow, error)
+	ListTagsForImages(ctx context.Context, imageIds []uuid.UUID) ([]ImageTag, error)
 	// Used by readiness checks. Add real queries alongside this file and run
 	// `make sqlc-gen`.
 	Ping(ctx context.Context) (int32, error)
+	TouchImage(ctx context.Context, id uuid.UUID) (Image, error)
+	UpsertTags(ctx context.Context, imageID uuid.UUID, keys []string, vals []string) error
 }
 
 var _ Querier = (*Queries)(nil)

@@ -2,5 +2,102 @@ syntax = "proto3";
 
 package imageapi.catalog.v1;
 
-// CatalogService will own image records (metadata). RPCs to be defined.
-service CatalogService {}
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// CatalogService owns image records: the API resources users create and tag.
+// A record references a blob (stored bytes) in the blobstore. Several records
+// may reference the same blob; tags always belong to the record.
+service CatalogService {
+  rpc CreateImage(CreateImageRequest) returns (CreateImageResponse);
+  rpc GetImage(GetImageRequest) returns (GetImageResponse);
+  rpc ListImages(ListImagesRequest) returns (ListImagesResponse);
+  rpc UpdateImageTags(UpdateImageTagsRequest) returns (UpdateImageTagsResponse);
+  // Called by the processor when processing finishes.
+  rpc CompleteProcessing(CompleteProcessingRequest) returns (CompleteProcessingResponse);
+}
+
+enum ProcessingStatus {
+  PROCESSING_STATUS_UNSPECIFIED = 0;
+  PROCESSING_STATUS_PENDING = 1;
+  PROCESSING_STATUS_READY = 2;
+  PROCESSING_STATUS_FAILED = 3;
+}
+
+message Image {
+  string id = 1;
+  string blob_digest = 2;
+  int64 size_bytes = 3;
+  string content_type = 4;
+  string original_filename = 5;
+  map<string, string> tags = 6;
+  ProcessingStatus status = 7;
+  int32 width = 8;
+  int32 height = 9;
+  string thumbnail_digest = 10;
+  string processing_error = 11;
+  google.protobuf.Timestamp create_time = 12;
+  google.protobuf.Timestamp update_time = 13;
+}
+
+message CreateImageRequest {
+  string blob_digest = 1 [(buf.validate.field).string.pattern = "^sha256:[0-9a-f]{64}$"];
+  string original_filename = 2 [(buf.validate.field).string.max_len = 255];
+  map<string, string> tags = 3;
+}
+
+message CreateImageResponse {
+  Image image = 1;
+}
+
+message GetImageRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetImageResponse {
+  Image image = 1;
+}
+
+message TagFilter {
+  string key = 1;
+  string value = 2;
+}
+
+message ListImagesRequest {
+  int32 limit = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  int32 offset = 2 [(buf.validate.field).int32.gte = 0];
+  // All filters must match.
+  repeated TagFilter tag_filters = 3 [(buf.validate.field).repeated.max_items = 20];
+  // Only records that reference this blob.
+  string blob_digest = 4;
+}
+
+message ListImagesResponse {
+  repeated Image images = 1;
+}
+
+message UpdateImageTagsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // Keys to add or overwrite.
+  map<string, string> upsert = 2;
+  // Keys to delete; missing keys are ignored.
+  repeated string remove = 3;
+}
+
+message UpdateImageTagsResponse {
+  Image image = 1;
+}
+
+message CompleteProcessingRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool success = 2;
+  int32 width = 3;
+  int32 height = 4;
+  string thumbnail_digest = 5;
+  string error = 6;
+}
+
+message CompleteProcessingResponse {}

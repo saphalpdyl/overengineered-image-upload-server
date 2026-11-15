@@ -7,9 +7,12 @@
 package blobstorev1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
+	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -20,21 +23,466 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type Blob struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Digest        string                 `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
+	SizeBytes     int64                  `protobuf:"varint,2,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	ContentType   string                 `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Blob) Reset() {
+	*x = Blob{}
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Blob) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Blob) ProtoMessage() {}
+
+func (x *Blob) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Blob.ProtoReflect.Descriptor instead.
+func (*Blob) Descriptor() ([]byte, []int) {
+	return file_imageapi_blobstore_v1_blobstore_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Blob) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *Blob) GetSizeBytes() int64 {
+	if x != nil {
+		return x.SizeBytes
+	}
+	return 0
+}
+
+func (x *Blob) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *Blob) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+type UploadBlobRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Payload:
+	//
+	//	*UploadBlobRequest_Filename
+	//	*UploadBlobRequest_Chunk
+	Payload       isUploadBlobRequest_Payload `protobuf_oneof:"payload"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadBlobRequest) Reset() {
+	*x = UploadBlobRequest{}
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadBlobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadBlobRequest) ProtoMessage() {}
+
+func (x *UploadBlobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadBlobRequest.ProtoReflect.Descriptor instead.
+func (*UploadBlobRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_blobstore_v1_blobstore_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *UploadBlobRequest) GetPayload() isUploadBlobRequest_Payload {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *UploadBlobRequest) GetFilename() string {
+	if x != nil {
+		if x, ok := x.Payload.(*UploadBlobRequest_Filename); ok {
+			return x.Filename
+		}
+	}
+	return ""
+}
+
+func (x *UploadBlobRequest) GetChunk() []byte {
+	if x != nil {
+		if x, ok := x.Payload.(*UploadBlobRequest_Chunk); ok {
+			return x.Chunk
+		}
+	}
+	return nil
+}
+
+type isUploadBlobRequest_Payload interface {
+	isUploadBlobRequest_Payload()
+}
+
+type UploadBlobRequest_Filename struct {
+	Filename string `protobuf:"bytes,1,opt,name=filename,proto3,oneof"`
+}
+
+type UploadBlobRequest_Chunk struct {
+	Chunk []byte `protobuf:"bytes,2,opt,name=chunk,proto3,oneof"`
+}
+
+func (*UploadBlobRequest_Filename) isUploadBlobRequest_Payload() {}
+
+func (*UploadBlobRequest_Chunk) isUploadBlobRequest_Payload() {}
+
+type UploadBlobResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Blob          *Blob                  `protobuf:"bytes,1,opt,name=blob,proto3" json:"blob,omitempty"`
+	Deduplicated  bool                   `protobuf:"varint,2,opt,name=deduplicated,proto3" json:"deduplicated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadBlobResponse) Reset() {
+	*x = UploadBlobResponse{}
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadBlobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadBlobResponse) ProtoMessage() {}
+
+func (x *UploadBlobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadBlobResponse.ProtoReflect.Descriptor instead.
+func (*UploadBlobResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_blobstore_v1_blobstore_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UploadBlobResponse) GetBlob() *Blob {
+	if x != nil {
+		return x.Blob
+	}
+	return nil
+}
+
+func (x *UploadBlobResponse) GetDeduplicated() bool {
+	if x != nil {
+		return x.Deduplicated
+	}
+	return false
+}
+
+type GetBlobRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Digest        string                 `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBlobRequest) Reset() {
+	*x = GetBlobRequest{}
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBlobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBlobRequest) ProtoMessage() {}
+
+func (x *GetBlobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBlobRequest.ProtoReflect.Descriptor instead.
+func (*GetBlobRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_blobstore_v1_blobstore_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetBlobRequest) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+type GetBlobResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Blob          *Blob                  `protobuf:"bytes,1,opt,name=blob,proto3" json:"blob,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBlobResponse) Reset() {
+	*x = GetBlobResponse{}
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBlobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBlobResponse) ProtoMessage() {}
+
+func (x *GetBlobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBlobResponse.ProtoReflect.Descriptor instead.
+func (*GetBlobResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_blobstore_v1_blobstore_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetBlobResponse) GetBlob() *Blob {
+	if x != nil {
+		return x.Blob
+	}
+	return nil
+}
+
+type DownloadBlobRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Digest        string                 `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadBlobRequest) Reset() {
+	*x = DownloadBlobRequest{}
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadBlobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadBlobRequest) ProtoMessage() {}
+
+func (x *DownloadBlobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadBlobRequest.ProtoReflect.Descriptor instead.
+func (*DownloadBlobRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_blobstore_v1_blobstore_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DownloadBlobRequest) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+type DownloadBlobResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Blob          *Blob                  `protobuf:"bytes,1,opt,name=blob,proto3" json:"blob,omitempty"`
+	Chunk         []byte                 `protobuf:"bytes,2,opt,name=chunk,proto3" json:"chunk,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadBlobResponse) Reset() {
+	*x = DownloadBlobResponse{}
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadBlobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadBlobResponse) ProtoMessage() {}
+
+func (x *DownloadBlobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_blobstore_v1_blobstore_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadBlobResponse.ProtoReflect.Descriptor instead.
+func (*DownloadBlobResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_blobstore_v1_blobstore_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DownloadBlobResponse) GetBlob() *Blob {
+	if x != nil {
+		return x.Blob
+	}
+	return nil
+}
+
+func (x *DownloadBlobResponse) GetChunk() []byte {
+	if x != nil {
+		return x.Chunk
+	}
+	return nil
+}
+
 var File_imageapi_blobstore_v1_blobstore_proto protoreflect.FileDescriptor
 
 const file_imageapi_blobstore_v1_blobstore_proto_rawDesc = "" +
 	"\n" +
-	"%imageapi/blobstore/v1/blobstore.proto\x12\x15imageapi.blobstore.v12\x12\n" +
-	"\x10BlobStoreServiceB\xfd\x01\n" +
+	"%imageapi/blobstore/v1/blobstore.proto\x12\x15imageapi.blobstore.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9d\x01\n" +
+	"\x04Blob\x12\x16\n" +
+	"\x06digest\x18\x01 \x01(\tR\x06digest\x12\x1d\n" +
+	"\n" +
+	"size_bytes\x18\x02 \x01(\x03R\tsizeBytes\x12!\n" +
+	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\x12;\n" +
+	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"_\n" +
+	"\x11UploadBlobRequest\x12\x1c\n" +
+	"\bfilename\x18\x01 \x01(\tH\x00R\bfilename\x12!\n" +
+	"\x05chunk\x18\x02 \x01(\fB\t\xbaH\x06z\x04\x18\x80\x80@H\x00R\x05chunkB\t\n" +
+	"\apayload\"i\n" +
+	"\x12UploadBlobResponse\x12/\n" +
+	"\x04blob\x18\x01 \x01(\v2\x1b.imageapi.blobstore.v1.BlobR\x04blob\x12\"\n" +
+	"\fdeduplicated\x18\x02 \x01(\bR\fdeduplicated\"F\n" +
+	"\x0eGetBlobRequest\x124\n" +
+	"\x06digest\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^sha256:[0-9a-f]{64}$R\x06digest\"B\n" +
+	"\x0fGetBlobResponse\x12/\n" +
+	"\x04blob\x18\x01 \x01(\v2\x1b.imageapi.blobstore.v1.BlobR\x04blob\"K\n" +
+	"\x13DownloadBlobRequest\x124\n" +
+	"\x06digest\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^sha256:[0-9a-f]{64}$R\x06digest\"]\n" +
+	"\x14DownloadBlobResponse\x12/\n" +
+	"\x04blob\x18\x01 \x01(\v2\x1b.imageapi.blobstore.v1.BlobR\x04blob\x12\x14\n" +
+	"\x05chunk\x18\x02 \x01(\fR\x05chunk2\xbc\x02\n" +
+	"\x10BlobStoreService\x12c\n" +
+	"\n" +
+	"UploadBlob\x12(.imageapi.blobstore.v1.UploadBlobRequest\x1a).imageapi.blobstore.v1.UploadBlobResponse(\x01\x12X\n" +
+	"\aGetBlob\x12%.imageapi.blobstore.v1.GetBlobRequest\x1a&.imageapi.blobstore.v1.GetBlobResponse\x12i\n" +
+	"\fDownloadBlob\x12*.imageapi.blobstore.v1.DownloadBlobRequest\x1a+.imageapi.blobstore.v1.DownloadBlobResponse0\x01B\xfd\x01\n" +
 	"\x19com.imageapi.blobstore.v1B\x0eBlobstoreProtoP\x01ZZgithub.com/saphal/overengineered-image-upload-api/gen/go/imageapi/blobstore/v1;blobstorev1\xa2\x02\x03IBX\xaa\x02\x15Imageapi.Blobstore.V1\xca\x02\x15Imageapi\\Blobstore\\V1\xe2\x02!Imageapi\\Blobstore\\V1\\GPBMetadata\xea\x02\x17Imageapi::Blobstore::V1b\x06proto3"
 
-var file_imageapi_blobstore_v1_blobstore_proto_goTypes = []any{}
+var (
+	file_imageapi_blobstore_v1_blobstore_proto_rawDescOnce sync.Once
+	file_imageapi_blobstore_v1_blobstore_proto_rawDescData []byte
+)
+
+func file_imageapi_blobstore_v1_blobstore_proto_rawDescGZIP() []byte {
+	file_imageapi_blobstore_v1_blobstore_proto_rawDescOnce.Do(func() {
+		file_imageapi_blobstore_v1_blobstore_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_imageapi_blobstore_v1_blobstore_proto_rawDesc), len(file_imageapi_blobstore_v1_blobstore_proto_rawDesc)))
+	})
+	return file_imageapi_blobstore_v1_blobstore_proto_rawDescData
+}
+
+var file_imageapi_blobstore_v1_blobstore_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_imageapi_blobstore_v1_blobstore_proto_goTypes = []any{
+	(*Blob)(nil),                  // 0: imageapi.blobstore.v1.Blob
+	(*UploadBlobRequest)(nil),     // 1: imageapi.blobstore.v1.UploadBlobRequest
+	(*UploadBlobResponse)(nil),    // 2: imageapi.blobstore.v1.UploadBlobResponse
+	(*GetBlobRequest)(nil),        // 3: imageapi.blobstore.v1.GetBlobRequest
+	(*GetBlobResponse)(nil),       // 4: imageapi.blobstore.v1.GetBlobResponse
+	(*DownloadBlobRequest)(nil),   // 5: imageapi.blobstore.v1.DownloadBlobRequest
+	(*DownloadBlobResponse)(nil),  // 6: imageapi.blobstore.v1.DownloadBlobResponse
+	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
+}
 var file_imageapi_blobstore_v1_blobstore_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	7, // 0: imageapi.blobstore.v1.Blob.create_time:type_name -> google.protobuf.Timestamp
+	0, // 1: imageapi.blobstore.v1.UploadBlobResponse.blob:type_name -> imageapi.blobstore.v1.Blob
+	0, // 2: imageapi.blobstore.v1.GetBlobResponse.blob:type_name -> imageapi.blobstore.v1.Blob
+	0, // 3: imageapi.blobstore.v1.DownloadBlobResponse.blob:type_name -> imageapi.blobstore.v1.Blob
+	1, // 4: imageapi.blobstore.v1.BlobStoreService.UploadBlob:input_type -> imageapi.blobstore.v1.UploadBlobRequest
+	3, // 5: imageapi.blobstore.v1.BlobStoreService.GetBlob:input_type -> imageapi.blobstore.v1.GetBlobRequest
+	5, // 6: imageapi.blobstore.v1.BlobStoreService.DownloadBlob:input_type -> imageapi.blobstore.v1.DownloadBlobRequest
+	2, // 7: imageapi.blobstore.v1.BlobStoreService.UploadBlob:output_type -> imageapi.blobstore.v1.UploadBlobResponse
+	4, // 8: imageapi.blobstore.v1.BlobStoreService.GetBlob:output_type -> imageapi.blobstore.v1.GetBlobResponse
+	6, // 9: imageapi.blobstore.v1.BlobStoreService.DownloadBlob:output_type -> imageapi.blobstore.v1.DownloadBlobResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_imageapi_blobstore_v1_blobstore_proto_init() }
@@ -42,18 +490,23 @@ func file_imageapi_blobstore_v1_blobstore_proto_init() {
 	if File_imageapi_blobstore_v1_blobstore_proto != nil {
 		return
 	}
+	file_imageapi_blobstore_v1_blobstore_proto_msgTypes[1].OneofWrappers = []any{
+		(*UploadBlobRequest_Filename)(nil),
+		(*UploadBlobRequest_Chunk)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_imageapi_blobstore_v1_blobstore_proto_rawDesc), len(file_imageapi_blobstore_v1_blobstore_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   0,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_imageapi_blobstore_v1_blobstore_proto_goTypes,
 		DependencyIndexes: file_imageapi_blobstore_v1_blobstore_proto_depIdxs,
+		MessageInfos:      file_imageapi_blobstore_v1_blobstore_proto_msgTypes,
 	}.Build()
 	File_imageapi_blobstore_v1_blobstore_proto = out.File
 	file_imageapi_blobstore_v1_blobstore_proto_goTypes = nil

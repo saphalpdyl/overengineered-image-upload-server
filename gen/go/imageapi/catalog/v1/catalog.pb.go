@@ -7,9 +7,12 @@
 package catalogv1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
+	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -20,21 +23,926 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ProcessingStatus int32
+
+const (
+	ProcessingStatus_PROCESSING_STATUS_UNSPECIFIED ProcessingStatus = 0
+	ProcessingStatus_PROCESSING_STATUS_PENDING     ProcessingStatus = 1
+	ProcessingStatus_PROCESSING_STATUS_READY       ProcessingStatus = 2
+	ProcessingStatus_PROCESSING_STATUS_FAILED      ProcessingStatus = 3
+)
+
+// Enum value maps for ProcessingStatus.
+var (
+	ProcessingStatus_name = map[int32]string{
+		0: "PROCESSING_STATUS_UNSPECIFIED",
+		1: "PROCESSING_STATUS_PENDING",
+		2: "PROCESSING_STATUS_READY",
+		3: "PROCESSING_STATUS_FAILED",
+	}
+	ProcessingStatus_value = map[string]int32{
+		"PROCESSING_STATUS_UNSPECIFIED": 0,
+		"PROCESSING_STATUS_PENDING":     1,
+		"PROCESSING_STATUS_READY":       2,
+		"PROCESSING_STATUS_FAILED":      3,
+	}
+)
+
+func (x ProcessingStatus) Enum() *ProcessingStatus {
+	p := new(ProcessingStatus)
+	*p = x
+	return p
+}
+
+func (x ProcessingStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProcessingStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_imageapi_catalog_v1_catalog_proto_enumTypes[0].Descriptor()
+}
+
+func (ProcessingStatus) Type() protoreflect.EnumType {
+	return &file_imageapi_catalog_v1_catalog_proto_enumTypes[0]
+}
+
+func (x ProcessingStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProcessingStatus.Descriptor instead.
+func (ProcessingStatus) EnumDescriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{0}
+}
+
+type Image struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	BlobDigest       string                 `protobuf:"bytes,2,opt,name=blob_digest,json=blobDigest,proto3" json:"blob_digest,omitempty"`
+	SizeBytes        int64                  `protobuf:"varint,3,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	ContentType      string                 `protobuf:"bytes,4,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	OriginalFilename string                 `protobuf:"bytes,5,opt,name=original_filename,json=originalFilename,proto3" json:"original_filename,omitempty"`
+	Tags             map[string]string      `protobuf:"bytes,6,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Status           ProcessingStatus       `protobuf:"varint,7,opt,name=status,proto3,enum=imageapi.catalog.v1.ProcessingStatus" json:"status,omitempty"`
+	Width            int32                  `protobuf:"varint,8,opt,name=width,proto3" json:"width,omitempty"`
+	Height           int32                  `protobuf:"varint,9,opt,name=height,proto3" json:"height,omitempty"`
+	ThumbnailDigest  string                 `protobuf:"bytes,10,opt,name=thumbnail_digest,json=thumbnailDigest,proto3" json:"thumbnail_digest,omitempty"`
+	ProcessingError  string                 `protobuf:"bytes,11,opt,name=processing_error,json=processingError,proto3" json:"processing_error,omitempty"`
+	CreateTime       *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	UpdateTime       *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *Image) Reset() {
+	*x = Image{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Image) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Image) ProtoMessage() {}
+
+func (x *Image) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Image.ProtoReflect.Descriptor instead.
+func (*Image) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Image) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Image) GetBlobDigest() string {
+	if x != nil {
+		return x.BlobDigest
+	}
+	return ""
+}
+
+func (x *Image) GetSizeBytes() int64 {
+	if x != nil {
+		return x.SizeBytes
+	}
+	return 0
+}
+
+func (x *Image) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *Image) GetOriginalFilename() string {
+	if x != nil {
+		return x.OriginalFilename
+	}
+	return ""
+}
+
+func (x *Image) GetTags() map[string]string {
+	if x != nil {
+		return x.Tags
+	}
+	return nil
+}
+
+func (x *Image) GetStatus() ProcessingStatus {
+	if x != nil {
+		return x.Status
+	}
+	return ProcessingStatus_PROCESSING_STATUS_UNSPECIFIED
+}
+
+func (x *Image) GetWidth() int32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *Image) GetHeight() int32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *Image) GetThumbnailDigest() string {
+	if x != nil {
+		return x.ThumbnailDigest
+	}
+	return ""
+}
+
+func (x *Image) GetProcessingError() string {
+	if x != nil {
+		return x.ProcessingError
+	}
+	return ""
+}
+
+func (x *Image) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+func (x *Image) GetUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return nil
+}
+
+type CreateImageRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	BlobDigest       string                 `protobuf:"bytes,1,opt,name=blob_digest,json=blobDigest,proto3" json:"blob_digest,omitempty"`
+	OriginalFilename string                 `protobuf:"bytes,2,opt,name=original_filename,json=originalFilename,proto3" json:"original_filename,omitempty"`
+	Tags             map[string]string      `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *CreateImageRequest) Reset() {
+	*x = CreateImageRequest{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateImageRequest) ProtoMessage() {}
+
+func (x *CreateImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateImageRequest.ProtoReflect.Descriptor instead.
+func (*CreateImageRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *CreateImageRequest) GetBlobDigest() string {
+	if x != nil {
+		return x.BlobDigest
+	}
+	return ""
+}
+
+func (x *CreateImageRequest) GetOriginalFilename() string {
+	if x != nil {
+		return x.OriginalFilename
+	}
+	return ""
+}
+
+func (x *CreateImageRequest) GetTags() map[string]string {
+	if x != nil {
+		return x.Tags
+	}
+	return nil
+}
+
+type CreateImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Image         *Image                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateImageResponse) Reset() {
+	*x = CreateImageResponse{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateImageResponse) ProtoMessage() {}
+
+func (x *CreateImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateImageResponse.ProtoReflect.Descriptor instead.
+func (*CreateImageResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CreateImageResponse) GetImage() *Image {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
+type GetImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetImageRequest) Reset() {
+	*x = GetImageRequest{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetImageRequest) ProtoMessage() {}
+
+func (x *GetImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetImageRequest.ProtoReflect.Descriptor instead.
+func (*GetImageRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetImageRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Image         *Image                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetImageResponse) Reset() {
+	*x = GetImageResponse{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetImageResponse) ProtoMessage() {}
+
+func (x *GetImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetImageResponse.ProtoReflect.Descriptor instead.
+func (*GetImageResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetImageResponse) GetImage() *Image {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
+type TagFilter struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Value         string                 `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TagFilter) Reset() {
+	*x = TagFilter{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TagFilter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TagFilter) ProtoMessage() {}
+
+func (x *TagFilter) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TagFilter.ProtoReflect.Descriptor instead.
+func (*TagFilter) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *TagFilter) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *TagFilter) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+type ListImagesRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Limit  int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	// All filters must match.
+	TagFilters []*TagFilter `protobuf:"bytes,3,rep,name=tag_filters,json=tagFilters,proto3" json:"tag_filters,omitempty"`
+	// Only records that reference this blob.
+	BlobDigest    string `protobuf:"bytes,4,opt,name=blob_digest,json=blobDigest,proto3" json:"blob_digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListImagesRequest) Reset() {
+	*x = ListImagesRequest{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListImagesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListImagesRequest) ProtoMessage() {}
+
+func (x *ListImagesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListImagesRequest.ProtoReflect.Descriptor instead.
+func (*ListImagesRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ListImagesRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListImagesRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *ListImagesRequest) GetTagFilters() []*TagFilter {
+	if x != nil {
+		return x.TagFilters
+	}
+	return nil
+}
+
+func (x *ListImagesRequest) GetBlobDigest() string {
+	if x != nil {
+		return x.BlobDigest
+	}
+	return ""
+}
+
+type ListImagesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Images        []*Image               `protobuf:"bytes,1,rep,name=images,proto3" json:"images,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListImagesResponse) Reset() {
+	*x = ListImagesResponse{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListImagesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListImagesResponse) ProtoMessage() {}
+
+func (x *ListImagesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListImagesResponse.ProtoReflect.Descriptor instead.
+func (*ListImagesResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListImagesResponse) GetImages() []*Image {
+	if x != nil {
+		return x.Images
+	}
+	return nil
+}
+
+type UpdateImageTagsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Keys to add or overwrite.
+	Upsert map[string]string `protobuf:"bytes,2,rep,name=upsert,proto3" json:"upsert,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Keys to delete; missing keys are ignored.
+	Remove        []string `protobuf:"bytes,3,rep,name=remove,proto3" json:"remove,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateImageTagsRequest) Reset() {
+	*x = UpdateImageTagsRequest{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateImageTagsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateImageTagsRequest) ProtoMessage() {}
+
+func (x *UpdateImageTagsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateImageTagsRequest.ProtoReflect.Descriptor instead.
+func (*UpdateImageTagsRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *UpdateImageTagsRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateImageTagsRequest) GetUpsert() map[string]string {
+	if x != nil {
+		return x.Upsert
+	}
+	return nil
+}
+
+func (x *UpdateImageTagsRequest) GetRemove() []string {
+	if x != nil {
+		return x.Remove
+	}
+	return nil
+}
+
+type UpdateImageTagsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Image         *Image                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateImageTagsResponse) Reset() {
+	*x = UpdateImageTagsResponse{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateImageTagsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateImageTagsResponse) ProtoMessage() {}
+
+func (x *UpdateImageTagsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateImageTagsResponse.ProtoReflect.Descriptor instead.
+func (*UpdateImageTagsResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UpdateImageTagsResponse) GetImage() *Image {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
+type CompleteProcessingRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Success         bool                   `protobuf:"varint,2,opt,name=success,proto3" json:"success,omitempty"`
+	Width           int32                  `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
+	Height          int32                  `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
+	ThumbnailDigest string                 `protobuf:"bytes,5,opt,name=thumbnail_digest,json=thumbnailDigest,proto3" json:"thumbnail_digest,omitempty"`
+	Error           string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CompleteProcessingRequest) Reset() {
+	*x = CompleteProcessingRequest{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteProcessingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteProcessingRequest) ProtoMessage() {}
+
+func (x *CompleteProcessingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteProcessingRequest.ProtoReflect.Descriptor instead.
+func (*CompleteProcessingRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CompleteProcessingRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CompleteProcessingRequest) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *CompleteProcessingRequest) GetWidth() int32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *CompleteProcessingRequest) GetHeight() int32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *CompleteProcessingRequest) GetThumbnailDigest() string {
+	if x != nil {
+		return x.ThumbnailDigest
+	}
+	return ""
+}
+
+func (x *CompleteProcessingRequest) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type CompleteProcessingResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteProcessingResponse) Reset() {
+	*x = CompleteProcessingResponse{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteProcessingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteProcessingResponse) ProtoMessage() {}
+
+func (x *CompleteProcessingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteProcessingResponse.ProtoReflect.Descriptor instead.
+func (*CompleteProcessingResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{11}
+}
+
 var File_imageapi_catalog_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_imageapi_catalog_v1_catalog_proto_rawDesc = "" +
 	"\n" +
-	"!imageapi/catalog/v1/catalog.proto\x12\x13imageapi.catalog.v12\x10\n" +
-	"\x0eCatalogServiceB\xed\x01\n" +
+	"!imageapi/catalog/v1/catalog.proto\x12\x13imageapi.catalog.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd7\x04\n" +
+	"\x05Image\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
+	"\vblob_digest\x18\x02 \x01(\tR\n" +
+	"blobDigest\x12\x1d\n" +
+	"\n" +
+	"size_bytes\x18\x03 \x01(\x03R\tsizeBytes\x12!\n" +
+	"\fcontent_type\x18\x04 \x01(\tR\vcontentType\x12+\n" +
+	"\x11original_filename\x18\x05 \x01(\tR\x10originalFilename\x128\n" +
+	"\x04tags\x18\x06 \x03(\v2$.imageapi.catalog.v1.Image.TagsEntryR\x04tags\x12=\n" +
+	"\x06status\x18\a \x01(\x0e2%.imageapi.catalog.v1.ProcessingStatusR\x06status\x12\x14\n" +
+	"\x05width\x18\b \x01(\x05R\x05width\x12\x16\n" +
+	"\x06height\x18\t \x01(\x05R\x06height\x12)\n" +
+	"\x10thumbnail_digest\x18\n" +
+	" \x01(\tR\x0fthumbnailDigest\x12)\n" +
+	"\x10processing_error\x18\v \x01(\tR\x0fprocessingError\x12;\n" +
+	"\vcreate_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\x12;\n" +
+	"\vupdate_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"updateTime\x1a7\n" +
+	"\tTagsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8a\x02\n" +
+	"\x12CreateImageRequest\x12=\n" +
+	"\vblob_digest\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^sha256:[0-9a-f]{64}$R\n" +
+	"blobDigest\x125\n" +
+	"\x11original_filename\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xff\x01R\x10originalFilename\x12E\n" +
+	"\x04tags\x18\x03 \x03(\v21.imageapi.catalog.v1.CreateImageRequest.TagsEntryR\x04tags\x1a7\n" +
+	"\tTagsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"G\n" +
+	"\x13CreateImageResponse\x120\n" +
+	"\x05image\x18\x01 \x01(\v2\x1a.imageapi.catalog.v1.ImageR\x05image\"+\n" +
+	"\x0fGetImageRequest\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\"D\n" +
+	"\x10GetImageResponse\x120\n" +
+	"\x05image\x18\x01 \x01(\v2\x1a.imageapi.catalog.v1.ImageR\x05image\"3\n" +
+	"\tTagFilter\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"\xc1\x01\n" +
+	"\x11ListImagesRequest\x12\x1f\n" +
+	"\x05limit\x18\x01 \x01(\x05B\t\xbaH\x06\x1a\x04\x18d(\x00R\x05limit\x12\x1f\n" +
+	"\x06offset\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\x06offset\x12I\n" +
+	"\vtag_filters\x18\x03 \x03(\v2\x1e.imageapi.catalog.v1.TagFilterB\b\xbaH\x05\x92\x01\x02\x10\x14R\n" +
+	"tagFilters\x12\x1f\n" +
+	"\vblob_digest\x18\x04 \x01(\tR\n" +
+	"blobDigest\"H\n" +
+	"\x12ListImagesResponse\x122\n" +
+	"\x06images\x18\x01 \x03(\v2\x1a.imageapi.catalog.v1.ImageR\x06images\"\xd6\x01\n" +
+	"\x16UpdateImageTagsRequest\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12O\n" +
+	"\x06upsert\x18\x02 \x03(\v27.imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntryR\x06upsert\x12\x16\n" +
+	"\x06remove\x18\x03 \x03(\tR\x06remove\x1a9\n" +
+	"\vUpsertEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"K\n" +
+	"\x17UpdateImageTagsResponse\x120\n" +
+	"\x05image\x18\x01 \x01(\v2\x1a.imageapi.catalog.v1.ImageR\x05image\"\xbe\x01\n" +
+	"\x19CompleteProcessingRequest\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12\x18\n" +
+	"\asuccess\x18\x02 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05width\x18\x03 \x01(\x05R\x05width\x12\x16\n" +
+	"\x06height\x18\x04 \x01(\x05R\x06height\x12)\n" +
+	"\x10thumbnail_digest\x18\x05 \x01(\tR\x0fthumbnailDigest\x12\x14\n" +
+	"\x05error\x18\x06 \x01(\tR\x05error\"\x1c\n" +
+	"\x1aCompleteProcessingResponse*\x8f\x01\n" +
+	"\x10ProcessingStatus\x12!\n" +
+	"\x1dPROCESSING_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19PROCESSING_STATUS_PENDING\x10\x01\x12\x1b\n" +
+	"\x17PROCESSING_STATUS_READY\x10\x02\x12\x1c\n" +
+	"\x18PROCESSING_STATUS_FAILED\x10\x032\x8f\x04\n" +
+	"\x0eCatalogService\x12`\n" +
+	"\vCreateImage\x12'.imageapi.catalog.v1.CreateImageRequest\x1a(.imageapi.catalog.v1.CreateImageResponse\x12W\n" +
+	"\bGetImage\x12$.imageapi.catalog.v1.GetImageRequest\x1a%.imageapi.catalog.v1.GetImageResponse\x12]\n" +
+	"\n" +
+	"ListImages\x12&.imageapi.catalog.v1.ListImagesRequest\x1a'.imageapi.catalog.v1.ListImagesResponse\x12l\n" +
+	"\x0fUpdateImageTags\x12+.imageapi.catalog.v1.UpdateImageTagsRequest\x1a,.imageapi.catalog.v1.UpdateImageTagsResponse\x12u\n" +
+	"\x12CompleteProcessing\x12..imageapi.catalog.v1.CompleteProcessingRequest\x1a/.imageapi.catalog.v1.CompleteProcessingResponseB\xed\x01\n" +
 	"\x17com.imageapi.catalog.v1B\fCatalogProtoP\x01ZVgithub.com/saphal/overengineered-image-upload-api/gen/go/imageapi/catalog/v1;catalogv1\xa2\x02\x03ICX\xaa\x02\x13Imageapi.Catalog.V1\xca\x02\x13Imageapi\\Catalog\\V1\xe2\x02\x1fImageapi\\Catalog\\V1\\GPBMetadata\xea\x02\x15Imageapi::Catalog::V1b\x06proto3"
 
-var file_imageapi_catalog_v1_catalog_proto_goTypes = []any{}
+var (
+	file_imageapi_catalog_v1_catalog_proto_rawDescOnce sync.Once
+	file_imageapi_catalog_v1_catalog_proto_rawDescData []byte
+)
+
+func file_imageapi_catalog_v1_catalog_proto_rawDescGZIP() []byte {
+	file_imageapi_catalog_v1_catalog_proto_rawDescOnce.Do(func() {
+		file_imageapi_catalog_v1_catalog_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_imageapi_catalog_v1_catalog_proto_rawDesc), len(file_imageapi_catalog_v1_catalog_proto_rawDesc)))
+	})
+	return file_imageapi_catalog_v1_catalog_proto_rawDescData
+}
+
+var file_imageapi_catalog_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_imageapi_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_imageapi_catalog_v1_catalog_proto_goTypes = []any{
+	(ProcessingStatus)(0),              // 0: imageapi.catalog.v1.ProcessingStatus
+	(*Image)(nil),                      // 1: imageapi.catalog.v1.Image
+	(*CreateImageRequest)(nil),         // 2: imageapi.catalog.v1.CreateImageRequest
+	(*CreateImageResponse)(nil),        // 3: imageapi.catalog.v1.CreateImageResponse
+	(*GetImageRequest)(nil),            // 4: imageapi.catalog.v1.GetImageRequest
+	(*GetImageResponse)(nil),           // 5: imageapi.catalog.v1.GetImageResponse
+	(*TagFilter)(nil),                  // 6: imageapi.catalog.v1.TagFilter
+	(*ListImagesRequest)(nil),          // 7: imageapi.catalog.v1.ListImagesRequest
+	(*ListImagesResponse)(nil),         // 8: imageapi.catalog.v1.ListImagesResponse
+	(*UpdateImageTagsRequest)(nil),     // 9: imageapi.catalog.v1.UpdateImageTagsRequest
+	(*UpdateImageTagsResponse)(nil),    // 10: imageapi.catalog.v1.UpdateImageTagsResponse
+	(*CompleteProcessingRequest)(nil),  // 11: imageapi.catalog.v1.CompleteProcessingRequest
+	(*CompleteProcessingResponse)(nil), // 12: imageapi.catalog.v1.CompleteProcessingResponse
+	nil,                                // 13: imageapi.catalog.v1.Image.TagsEntry
+	nil,                                // 14: imageapi.catalog.v1.CreateImageRequest.TagsEntry
+	nil,                                // 15: imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
+	(*timestamppb.Timestamp)(nil),      // 16: google.protobuf.Timestamp
+}
 var file_imageapi_catalog_v1_catalog_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	13, // 0: imageapi.catalog.v1.Image.tags:type_name -> imageapi.catalog.v1.Image.TagsEntry
+	0,  // 1: imageapi.catalog.v1.Image.status:type_name -> imageapi.catalog.v1.ProcessingStatus
+	16, // 2: imageapi.catalog.v1.Image.create_time:type_name -> google.protobuf.Timestamp
+	16, // 3: imageapi.catalog.v1.Image.update_time:type_name -> google.protobuf.Timestamp
+	14, // 4: imageapi.catalog.v1.CreateImageRequest.tags:type_name -> imageapi.catalog.v1.CreateImageRequest.TagsEntry
+	1,  // 5: imageapi.catalog.v1.CreateImageResponse.image:type_name -> imageapi.catalog.v1.Image
+	1,  // 6: imageapi.catalog.v1.GetImageResponse.image:type_name -> imageapi.catalog.v1.Image
+	6,  // 7: imageapi.catalog.v1.ListImagesRequest.tag_filters:type_name -> imageapi.catalog.v1.TagFilter
+	1,  // 8: imageapi.catalog.v1.ListImagesResponse.images:type_name -> imageapi.catalog.v1.Image
+	15, // 9: imageapi.catalog.v1.UpdateImageTagsRequest.upsert:type_name -> imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
+	1,  // 10: imageapi.catalog.v1.UpdateImageTagsResponse.image:type_name -> imageapi.catalog.v1.Image
+	2,  // 11: imageapi.catalog.v1.CatalogService.CreateImage:input_type -> imageapi.catalog.v1.CreateImageRequest
+	4,  // 12: imageapi.catalog.v1.CatalogService.GetImage:input_type -> imageapi.catalog.v1.GetImageRequest
+	7,  // 13: imageapi.catalog.v1.CatalogService.ListImages:input_type -> imageapi.catalog.v1.ListImagesRequest
+	9,  // 14: imageapi.catalog.v1.CatalogService.UpdateImageTags:input_type -> imageapi.catalog.v1.UpdateImageTagsRequest
+	11, // 15: imageapi.catalog.v1.CatalogService.CompleteProcessing:input_type -> imageapi.catalog.v1.CompleteProcessingRequest
+	3,  // 16: imageapi.catalog.v1.CatalogService.CreateImage:output_type -> imageapi.catalog.v1.CreateImageResponse
+	5,  // 17: imageapi.catalog.v1.CatalogService.GetImage:output_type -> imageapi.catalog.v1.GetImageResponse
+	8,  // 18: imageapi.catalog.v1.CatalogService.ListImages:output_type -> imageapi.catalog.v1.ListImagesResponse
+	10, // 19: imageapi.catalog.v1.CatalogService.UpdateImageTags:output_type -> imageapi.catalog.v1.UpdateImageTagsResponse
+	12, // 20: imageapi.catalog.v1.CatalogService.CompleteProcessing:output_type -> imageapi.catalog.v1.CompleteProcessingResponse
+	16, // [16:21] is the sub-list for method output_type
+	11, // [11:16] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_imageapi_catalog_v1_catalog_proto_init() }
@@ -47,13 +955,15 @@ func file_imageapi_catalog_v1_catalog_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_imageapi_catalog_v1_catalog_proto_rawDesc), len(file_imageapi_catalog_v1_catalog_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   0,
+			NumEnums:      1,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_imageapi_catalog_v1_catalog_proto_goTypes,
 		DependencyIndexes: file_imageapi_catalog_v1_catalog_proto_depIdxs,
+		EnumInfos:         file_imageapi_catalog_v1_catalog_proto_enumTypes,
+		MessageInfos:      file_imageapi_catalog_v1_catalog_proto_msgTypes,
 	}.Build()
 	File_imageapi_catalog_v1_catalog_proto = out.File
 	file_imageapi_catalog_v1_catalog_proto_goTypes = nil

@@ -9,6 +9,9 @@ import (
 )
 
 type Querier interface {
+	GetBlob(ctx context.Context, digest string) (Blob, error)
+	// Returns no row if the digest already exists.
+	InsertBlob(ctx context.Context, arg InsertBlobParams) (Blob, error)
 	// Used by readiness checks. Add real queries alongside this file and run
 	// `make sqlc-gen`.
 	Ping(ctx context.Context) (int32, error)

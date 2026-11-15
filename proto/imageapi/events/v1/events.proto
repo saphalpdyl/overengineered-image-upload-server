@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package imageapi.events.v1;
+
+// Published by catalog on NATS subject "images.created".
+message ImageCreated {
+  string image_id = 1;
+  string blob_digest = 2;
+  string content_type = 3;
+}

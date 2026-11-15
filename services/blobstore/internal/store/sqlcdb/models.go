@@ -3,3 +3,15 @@
 //   sqlc v1.31.1
 
 package sqlcdb
+
+import (
+	"time"
+)
+
+type Blob struct {
+	Digest      string
+	SizeBytes   int64
+	ContentType string
+	ObjectKey   string
+	CreatedAt   time.Time
+}

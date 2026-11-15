@@ -6,8 +6,11 @@ package blobstorev1connect
 
 import (
 	connect "connectrpc.com/connect"
-	_ "github.com/saphal/overengineered-image-upload-api/gen/go/imageapi/blobstore/v1"
+	context "context"
+	errors "errors"
+	v1 "github.com/saphal/overengineered-image-upload-api/gen/go/imageapi/blobstore/v1"
 	http "net/http"
+	strings "strings"
 )
 
 // This is a compile-time assertion to ensure that this generated file and the connect package are
@@ -22,8 +25,32 @@ const (
 	BlobStoreServiceName = "imageapi.blobstore.v1.BlobStoreService"
 )
 
+// These constants are the fully-qualified names of the RPCs defined in this package. They're
+// exposed at runtime as Spec.Procedure and as the final two segments of the HTTP route.
+//
+// Note that these are different from the fully-qualified method names used by
+// google.golang.org/protobuf/reflect/protoreflect. To convert from these constants to
+// reflection-formatted method names, remove the leading slash and convert the remaining slash to a
+// period.
+const (
+	// BlobStoreServiceUploadBlobProcedure is the fully-qualified name of the BlobStoreService's
+	// UploadBlob RPC.
+	BlobStoreServiceUploadBlobProcedure = "/imageapi.blobstore.v1.BlobStoreService/UploadBlob"
+	// BlobStoreServiceGetBlobProcedure is the fully-qualified name of the BlobStoreService's GetBlob
+	// RPC.
+	BlobStoreServiceGetBlobProcedure = "/imageapi.blobstore.v1.BlobStoreService/GetBlob"
+	// BlobStoreServiceDownloadBlobProcedure is the fully-qualified name of the BlobStoreService's
+	// DownloadBlob RPC.
+	BlobStoreServiceDownloadBlobProcedure = "/imageapi.blobstore.v1.BlobStoreService/DownloadBlob"
+)
+
 // BlobStoreServiceClient is a client for the imageapi.blobstore.v1.BlobStoreService service.
 type BlobStoreServiceClient interface {
+	// First message carries the filename, the rest carry chunks.
+	UploadBlob(context.Context) *connect.ClientStreamForClient[v1.UploadBlobRequest, v1.UploadBlobResponse]
+	GetBlob(context.Context, *connect.Request[v1.GetBlobRequest]) (*connect.Response[v1.GetBlobResponse], error)
+	// First message carries blob metadata, the rest carry chunks.
+	DownloadBlob(context.Context, *connect.Request[v1.DownloadBlobRequest]) (*connect.ServerStreamForClient[v1.DownloadBlobResponse], error)
 }
 
 // NewBlobStoreServiceClient constructs a client for the imageapi.blobstore.v1.BlobStoreService
@@ -34,16 +61,60 @@ type BlobStoreServiceClient interface {
 // The URL supplied here should be the base URL for the Connect or gRPC server (for example,
 // http://api.acme.com or https://acme.com/grpc).
 func NewBlobStoreServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) BlobStoreServiceClient {
-	return &blobStoreServiceClient{}
+	baseURL = strings.TrimRight(baseURL, "/")
+	blobStoreServiceMethods := v1.File_imageapi_blobstore_v1_blobstore_proto.Services().ByName("BlobStoreService").Methods()
+	return &blobStoreServiceClient{
+		uploadBlob: connect.NewClient[v1.UploadBlobRequest, v1.UploadBlobResponse](
+			httpClient,
+			baseURL+BlobStoreServiceUploadBlobProcedure,
+			connect.WithSchema(blobStoreServiceMethods.ByName("UploadBlob")),
+			connect.WithClientOptions(opts...),
+		),
+		getBlob: connect.NewClient[v1.GetBlobRequest, v1.GetBlobResponse](
+			httpClient,
+			baseURL+BlobStoreServiceGetBlobProcedure,
+			connect.WithSchema(blobStoreServiceMethods.ByName("GetBlob")),
+			connect.WithClientOptions(opts...),
+		),
+		downloadBlob: connect.NewClient[v1.DownloadBlobRequest, v1.DownloadBlobResponse](
+			httpClient,
+			baseURL+BlobStoreServiceDownloadBlobProcedure,
+			connect.WithSchema(blobStoreServiceMethods.ByName("DownloadBlob")),
+			connect.WithClientOptions(opts...),
+		),
+	}
 }
 
 // blobStoreServiceClient implements BlobStoreServiceClient.
 type blobStoreServiceClient struct {
+	uploadBlob   *connect.Client[v1.UploadBlobRequest, v1.UploadBlobResponse]
+	getBlob      *connect.Client[v1.GetBlobRequest, v1.GetBlobResponse]
+	downloadBlob *connect.Client[v1.DownloadBlobRequest, v1.DownloadBlobResponse]
+}
+
+// UploadBlob calls imageapi.blobstore.v1.BlobStoreService.UploadBlob.
+func (c *blobStoreServiceClient) UploadBlob(ctx context.Context) *connect.ClientStreamForClient[v1.UploadBlobRequest, v1.UploadBlobResponse] {
+	return c.uploadBlob.CallClientStream(ctx)
+}
+
+// GetBlob calls imageapi.blobstore.v1.BlobStoreService.GetBlob.
+func (c *blobStoreServiceClient) GetBlob(ctx context.Context, req *connect.Request[v1.GetBlobRequest]) (*connect.Response[v1.GetBlobResponse], error) {
+	return c.getBlob.CallUnary(ctx, req)
+}
+
+// DownloadBlob calls imageapi.blobstore.v1.BlobStoreService.DownloadBlob.
+func (c *blobStoreServiceClient) DownloadBlob(ctx context.Context, req *connect.Request[v1.DownloadBlobRequest]) (*connect.ServerStreamForClient[v1.DownloadBlobResponse], error) {
+	return c.downloadBlob.CallServerStream(ctx, req)
 }
 
 // BlobStoreServiceHandler is an implementation of the imageapi.blobstore.v1.BlobStoreService
 // service.
 type BlobStoreServiceHandler interface {
+	// First message carries the filename, the rest carry chunks.
+	UploadBlob(context.Context, *connect.ClientStream[v1.UploadBlobRequest]) (*connect.Response[v1.UploadBlobResponse], error)
+	GetBlob(context.Context, *connect.Request[v1.GetBlobRequest]) (*connect.Response[v1.GetBlobResponse], error)
+	// First message carries blob metadata, the rest carry chunks.
+	DownloadBlob(context.Context, *connect.Request[v1.DownloadBlobRequest], *connect.ServerStream[v1.DownloadBlobResponse]) error
 }
 
 // NewBlobStoreServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -52,8 +123,33 @@ type BlobStoreServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewBlobStoreServiceHandler(svc BlobStoreServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	blobStoreServiceMethods := v1.File_imageapi_blobstore_v1_blobstore_proto.Services().ByName("BlobStoreService").Methods()
+	blobStoreServiceUploadBlobHandler := connect.NewClientStreamHandler(
+		BlobStoreServiceUploadBlobProcedure,
+		svc.UploadBlob,
+		connect.WithSchema(blobStoreServiceMethods.ByName("UploadBlob")),
+		connect.WithHandlerOptions(opts...),
+	)
+	blobStoreServiceGetBlobHandler := connect.NewUnaryHandler(
+		BlobStoreServiceGetBlobProcedure,
+		svc.GetBlob,
+		connect.WithSchema(blobStoreServiceMethods.ByName("GetBlob")),
+		connect.WithHandlerOptions(opts...),
+	)
+	blobStoreServiceDownloadBlobHandler := connect.NewServerStreamHandler(
+		BlobStoreServiceDownloadBlobProcedure,
+		svc.DownloadBlob,
+		connect.WithSchema(blobStoreServiceMethods.ByName("DownloadBlob")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/imageapi.blobstore.v1.BlobStoreService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case BlobStoreServiceUploadBlobProcedure:
+			blobStoreServiceUploadBlobHandler.ServeHTTP(w, r)
+		case BlobStoreServiceGetBlobProcedure:
+			blobStoreServiceGetBlobHandler.ServeHTTP(w, r)
+		case BlobStoreServiceDownloadBlobProcedure:
+			blobStoreServiceDownloadBlobHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -62,3 +158,15 @@ func NewBlobStoreServiceHandler(svc BlobStoreServiceHandler, opts ...connect.Han
 
 // UnimplementedBlobStoreServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedBlobStoreServiceHandler struct{}
+
+func (UnimplementedBlobStoreServiceHandler) UploadBlob(context.Context, *connect.ClientStream[v1.UploadBlobRequest]) (*connect.Response[v1.UploadBlobResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.blobstore.v1.BlobStoreService.UploadBlob is not implemented"))
+}
+
+func (UnimplementedBlobStoreServiceHandler) GetBlob(context.Context, *connect.Request[v1.GetBlobRequest]) (*connect.Response[v1.GetBlobResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.blobstore.v1.BlobStoreService.GetBlob is not implemented"))
+}
+
+func (UnimplementedBlobStoreServiceHandler) DownloadBlob(context.Context, *connect.Request[v1.DownloadBlobRequest], *connect.ServerStream[v1.DownloadBlobResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.blobstore.v1.BlobStoreService.DownloadBlob is not implemented"))
+}
