@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"connectrpc.com/otelconnect"
 )
 
 // NewHTTPClient returns a client that speaks HTTP/2 with prior knowledge over
@@ -24,15 +23,12 @@ func NewHTTPClient() *http.Client {
 	}
 }
 
-// ClientOptions returns the shared client options: gRPC wire protocol,
-// tracing and request-id propagation.
-func ClientOptions(extra ...connect.ClientOption) ([]connect.ClientOption, error) {
-	otelIC, err := otelconnect.NewInterceptor()
-	if err != nil {
-		return nil, err
-	}
+// ClientOptions returns the shared client options: gRPC wire protocol and
+// request-id propagation (so one request can be followed across services in
+// the logs).
+func ClientOptions(extra ...connect.ClientOption) []connect.ClientOption {
 	return append([]connect.ClientOption{
 		connect.WithGRPC(),
-		connect.WithInterceptors(otelIC, newRequestIDInterceptor()),
-	}, extra...), nil
+		connect.WithInterceptors(newRequestIDInterceptor()),
+	}, extra...)
 }

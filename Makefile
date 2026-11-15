@@ -78,13 +78,13 @@ images: ## Build all service images
 up: ## Run the full stack locally with docker compose
 	$(COMPOSE) up -d --build
 
-up-deps: ## Run only infrastructure (postgres, minio, nats, jaeger)
-	$(COMPOSE) up -d postgres minio nats jaeger
+up-deps: ## Run only infrastructure (postgres, minio, nats, dozzle)
+	$(COMPOSE) up -d postgres minio nats dozzle
 
 down: ## Tear down compose stack (and volumes)
 	$(COMPOSE) down -v
 
-logs: ## Tail compose logs
+logs: ## Tail compose logs (or open Dozzle: http://localhost:8888)
 	$(COMPOSE) logs -f
 
 ##@ Help

@@ -43,7 +43,7 @@ func Migrate(ctx context.Context, log *slog.Logger, pool *pgxpool.Pool, fsys fs.
 	case "", "up":
 		res, err := p.Up(ctx)
 		for _, r := range res {
-			log.Info("migration applied", "version", r.Source.Version, "path", r.Source.Path)
+			log.Info("migration applied", "migration", r.Source.Version, "path", r.Source.Path)
 		}
 		return err
 	case "down":
@@ -52,7 +52,7 @@ func Migrate(ctx context.Context, log *slog.Logger, pool *pgxpool.Pool, fsys fs.
 	case "status":
 		st, err := p.Status(ctx)
 		for _, s := range st {
-			log.Info("migration", "version", s.Source.Version, "state", s.State, "path", s.Source.Path)
+			log.Info("migration", "migration", s.Source.Version, "state", s.State, "path", s.Source.Path)
 		}
 		return err
 	}

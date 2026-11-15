@@ -6,9 +6,8 @@ x-service: &service
     dockerfile: deploy/docker/Dockerfile
   restart: unless-stopped
   environment: &common-env
-    LOG_FORMAT: text
-    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
-    OTEL_EXPORTER_OTLP_INSECURE: "true"
+    LOG_FORMAT: json   # Dozzle renders JSON lines as structured fields
+    LOG_LEVEL: debug
 
 services:
   postgres:
@@ -25,7 +24,8 @@ services:
       retries: 30
 
   minio:
-    image: minio/minio:latest
+    # minio/minio is no longer published on Docker Hub; Chainguard ships the same binary.
+    image: cgr.dev/chainguard/minio:latest
     command: server /data --console-address :9001
     environment:
       MINIO_ROOT_USER: minioadmin
@@ -39,9 +39,15 @@ services:
     volumes: [nats:/data]
     ports: ["4222:4222", "8222:8222"]
 
-  jaeger:
-    image: jaegertracing/all-in-one:latest
-    ports: ["16686:16686"]
+  # Log viewer for every container in this project: http://localhost:8888
+  dozzle:
+    image: amir20/dozzle:latest
+    environment:
+      DOZZLE_FILTER: label=com.docker.compose.project=imgapi
+      DOZZLE_NO_ANALYTICS: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports: ["8888:8080"]
 
   catalog-migrate:
     <<: *service

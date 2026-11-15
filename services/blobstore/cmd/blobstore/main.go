@@ -16,7 +16,7 @@ import (
 	"github.com/saphal/overengineered-image-upload-api/pkg/connectx"
 	"github.com/saphal/overengineered-image-upload-api/pkg/dbx"
 	"github.com/saphal/overengineered-image-upload-api/pkg/lifecycle"
-	"github.com/saphal/overengineered-image-upload-api/pkg/observability"
+	"github.com/saphal/overengineered-image-upload-api/pkg/logging"
 	"github.com/saphal/overengineered-image-upload-api/services/blobstore/internal/store"
 	"github.com/saphal/overengineered-image-upload-api/services/blobstore/internal/store/sqlcdb"
 )
@@ -26,9 +26,9 @@ var version = "dev"
 const serviceName = "blobstore"
 
 type config struct {
-	Observability observability.Config
-	Server        connectx.ServerConfig
-	Database      dbx.Config
+	Log      logging.Config
+	Server   connectx.ServerConfig
+	Database dbx.Config
 }
 
 func main() {
@@ -47,7 +47,7 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
 	}
-	log := observability.NewLogger(cfg.Observability, serviceName, version)
+	log := logging.New(cfg.Log, serviceName, version)
 
 	pool, err := dbx.Open(ctx, cfg.Database)
 	if err != nil {
@@ -67,13 +67,7 @@ func run(ctx context.Context, args []string) error {
 		return fmt.Errorf("unknown command %q (want serve|migrate)", cmd)
 	}
 
-	tel, err := observability.Setup(ctx, cfg.Observability, serviceName, version)
-	if err != nil {
-		return err
-	}
-	defer tel.Shutdown(context.Background())
-
-	srv, err := connectx.NewServer(cfg.Server, log, tel, blobstorev1connect.BlobStoreServiceName)
+	srv, err := connectx.NewServer(cfg.Server, log, blobstorev1connect.BlobStoreServiceName)
 	if err != nil {
 		return err
 	}

@@ -1,23 +1,20 @@
-// Package connectx is the opinionated ConnectRPC platform layer: every
-// service gets the same interceptor chain, health checking, reflection,
-// admin endpoints and h2c transport.
+// Package connectx is the shared ConnectRPC platform layer: every service
+// gets the same interceptor chain, health checking, reflection, admin
+// (health) endpoints and h2c transport.
 package connectx
 
 import (
 	"context"
 	"log/slog"
 	"net/http"
-	"net/http/pprof"
 	"time"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpchealth"
 	"connectrpc.com/grpcreflect"
-	"connectrpc.com/otelconnect"
 	"connectrpc.com/validate"
 
 	"github.com/saphal/overengineered-image-upload-api/pkg/lifecycle"
-	"github.com/saphal/overengineered-image-upload-api/pkg/observability"
 )
 
 // ServerConfig is embedded into service configs.
@@ -27,11 +24,10 @@ type ServerConfig struct {
 	Drain     time.Duration `env:"SHUTDOWN_DRAIN" envDefault:"15s"`
 }
 
-// Server bundles the RPC mux and the admin (metrics/pprof/health) mux.
+// Server bundles the RPC mux and the admin (health) mux.
 type Server struct {
 	cfg    ServerConfig
 	log    *slog.Logger
-	tel    *observability.Telemetry
 	mux    *http.ServeMux
 	Health *grpchealth.StaticChecker
 	names  []string
@@ -39,12 +35,8 @@ type Server struct {
 }
 
 // NewServer creates a server. Health starts NOT_SERVING for every service
-// until MarkReady is called, so Kubernetes will not route traffic too early.
-func NewServer(cfg ServerConfig, log *slog.Logger, tel *observability.Telemetry, serviceNames ...string) (*Server, error) {
-	otelIC, err := otelconnect.NewInterceptor(otelconnect.WithTrustRemote())
-	if err != nil {
-		return nil, err
-	}
+// until MarkReady is called, so nothing routes traffic to it too early.
+func NewServer(cfg ServerConfig, log *slog.Logger, serviceNames ...string) (*Server, error) {
 	health := grpchealth.NewStaticChecker()
 	for _, n := range append([]string{""}, serviceNames...) {
 		health.SetStatus(n, grpchealth.StatusNotServing)
@@ -52,13 +44,11 @@ func NewServer(cfg ServerConfig, log *slog.Logger, tel *observability.Telemetry,
 	s := &Server{
 		cfg:    cfg,
 		log:    log,
-		tel:    tel,
 		mux:    http.NewServeMux(),
 		Health: health,
 		names:  serviceNames,
 		opts: []connect.HandlerOption{
 			connect.WithInterceptors(
-				otelIC,
 				newRequestIDInterceptor(),
 				newLoggingInterceptor(log),
 				validate.NewInterceptor(),
@@ -102,7 +92,7 @@ func (s *Server) MarkNotReady() {
 func (s *Server) Components() []lifecycle.Component {
 	return []lifecycle.Component{
 		lifecycle.HTTPServer(s.log, "rpc", NewH2CServer(s.cfg.Addr, s.mux), s.cfg.Drain),
-		lifecycle.HTTPServer(s.log, "admin", NewAdminServer(s.cfg.AdminAddr, s.tel, s.Health), s.cfg.Drain),
+		lifecycle.HTTPServer(s.log, "admin", NewAdminServer(s.cfg.AdminAddr, s.Health), s.cfg.Drain),
 		func(ctx context.Context) error { <-ctx.Done(); s.MarkNotReady(); return nil },
 	}
 }
@@ -122,12 +112,9 @@ func NewH2CServer(addr string, h http.Handler) *http.Server {
 	}
 }
 
-// NewAdminServer exposes /metrics, /healthz, /readyz and pprof.
-func NewAdminServer(addr string, tel *observability.Telemetry, health *grpchealth.StaticChecker) *http.Server {
+// NewAdminServer exposes /healthz (liveness) and /readyz (readiness).
+func NewAdminServer(addr string, health *grpchealth.StaticChecker) *http.Server {
 	mux := http.NewServeMux()
-	if tel != nil {
-		mux.Handle("GET /metrics", tel.MetricsHandler())
-	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
 		st, err := health.Check(r.Context(), &grpchealth.CheckRequest{})
@@ -137,10 +124,5 @@ func NewAdminServer(addr string, tel *observability.Telemetry, health *grpchealt
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	mux.HandleFunc("/debug/pprof/", pprof.Index)
-	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
-	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
-	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
-	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
 	return &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 }

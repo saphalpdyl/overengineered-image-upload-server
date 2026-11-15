@@ -14,7 +14,7 @@ import (
 
 	"github.com/saphal/overengineered-image-upload-api/pkg/connectx"
 	"github.com/saphal/overengineered-image-upload-api/pkg/lifecycle"
-	"github.com/saphal/overengineered-image-upload-api/pkg/observability"
+	"github.com/saphal/overengineered-image-upload-api/pkg/logging"
 )
 
 var version = "dev"
@@ -22,9 +22,9 @@ var version = "dev"
 const serviceName = "processor"
 
 type config struct {
-	Observability observability.Config
-	Server        connectx.ServerConfig
-	NATSURL       string `env:"NATS_URL" envDefault:"nats://nats:4222"`
+	Log     logging.Config
+	Server  connectx.ServerConfig
+	NATSURL string `env:"NATS_URL" envDefault:"nats://nats:4222"`
 }
 
 func main() {
@@ -39,13 +39,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
 	}
-	log := observability.NewLogger(cfg.Observability, serviceName, version)
-	tel, err := observability.Setup(ctx, cfg.Observability, serviceName, version)
-	if err != nil {
-		return err
-	}
-	defer tel.Shutdown(context.Background())
-
+	log := logging.New(cfg.Log, serviceName, version)
 	nc, err := nats.Connect(cfg.NATSURL, nats.Name(serviceName), nats.MaxReconnects(-1))
 	if err != nil {
 		return fmt.Errorf("nats: %w", err)
@@ -55,6 +49,6 @@ func run(ctx context.Context) error {
 	health := grpchealth.NewStaticChecker()
 	health.SetStatus("", grpchealth.StatusServing)
 	return lifecycle.Run(ctx, log,
-		lifecycle.HTTPServer(log, "admin", connectx.NewAdminServer(cfg.Server.AdminAddr, tel, health), cfg.Server.Drain),
+		lifecycle.HTTPServer(log, "admin", connectx.NewAdminServer(cfg.Server.AdminAddr, health), cfg.Server.Drain),
 	)
 }
