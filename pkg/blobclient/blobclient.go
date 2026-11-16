@@ -17,6 +17,10 @@ const chunkSize = 256 << 10
 
 // Upload streams r to the blobstore.
 func Upload(ctx context.Context, c blobstorev1connect.BlobStoreServiceClient, filename string, r io.Reader) (*blobstorev1.UploadBlobResponse, error) {
+	// Cancelling aborts the RPC, so a failed read never gets committed as a
+	// (truncated) blob.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	stream := c.UploadBlob(ctx)
 	if err := stream.Send(&blobstorev1.UploadBlobRequest{Payload: &blobstorev1.UploadBlobRequest_Filename{Filename: filename}}); err != nil {
 		return closeWith(stream, err)
@@ -36,6 +40,8 @@ func Upload(ctx context.Context, c blobstorev1connect.BlobStoreServiceClient, fi
 			break
 		}
 		if err != nil {
+			cancel()
+			_, _ = stream.CloseAndReceive()
 			return nil, err
 		}
 	}

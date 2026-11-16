@@ -74,7 +74,9 @@ services:
     environment:
       <<: *common-env
       DATABASE_URL: "postgres://catalog:catalog@postgres:5432/catalog?sslmode=disable"
-    depends_on: { catalog-migrate: { condition: service_completed_successfully } }
+    depends_on:
+      catalog-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_started }
 
   blobstore:
     <<: *service
@@ -83,6 +85,8 @@ services:
     environment:
       <<: *common-env
       DATABASE_URL: "postgres://blobstore:blobstore@postgres:5432/blobstore?sslmode=disable"
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
     depends_on:
       blobstore-migrate: { condition: service_completed_successfully }
       minio: { condition: service_started }
@@ -98,7 +102,7 @@ services:
     <<: *service
     image: imgapi/processor:dev
     build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { SERVICE: processor } }
-    depends_on: [nats]
+    depends_on: [nats, catalog, blobstore]
 
 volumes:
   pg:

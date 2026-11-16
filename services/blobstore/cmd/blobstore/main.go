@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -35,8 +36,8 @@ type config struct {
 	Database dbx.Config
 
 	S3Endpoint  string `env:"S3_ENDPOINT" envDefault:"minio:9000"`
-	S3AccessKey string `env:"S3_ACCESS_KEY,required,unset"`
-	S3SecretKey string `env:"S3_SECRET_KEY,required,unset"`
+	S3AccessKey string `env:"S3_ACCESS_KEY,unset"`
+	S3SecretKey string `env:"S3_SECRET_KEY,unset"`
 	S3Bucket    string `env:"S3_BUCKET" envDefault:"images"`
 	S3UseTLS    bool   `env:"S3_USE_TLS" envDefault:"false"`
 	MaxBytes    int64  `env:"MAX_UPLOAD_BYTES" envDefault:"33554432"` // 32 MiB
@@ -81,6 +82,9 @@ func run(ctx context.Context, args []string) error {
 	srv, err := connectx.NewServer(cfg.Server, log, blobstorev1connect.BlobStoreServiceName)
 	if err != nil {
 		return err
+	}
+	if cfg.S3AccessKey == "" || cfg.S3SecretKey == "" {
+		return errors.New("config: S3_ACCESS_KEY and S3_SECRET_KEY are required to serve")
 	}
 	s3, err := minio.New(cfg.S3Endpoint, &minio.Options{
 		Creds:  credentials.NewStaticV4(cfg.S3AccessKey, cfg.S3SecretKey, ""),
