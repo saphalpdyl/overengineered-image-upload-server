@@ -1,0 +1,720 @@
+openapi: 3.1.0
+
+info:
+  title: Image Upload API
+  version: 1.0.0
+  summary: Upload images, catalog them with your own key-value tags, and fetch processed thumbnails.
+  description: |
+    Public REST API served by the **gateway** service. Internally the gateway
+    calls the *catalog* (image records and tags) and *blobstore* (stored bytes)
+    services over ConnectRPC. A *processor* service generates thumbnails
+    asynchronously via NATS JetStream.
+
+    ## Core concepts
+
+    - **Image record**: the resource this API manages (`/v1/images/{id}`).
+      A record has metadata, user-defined **tags**, and a processing status.
+    - **Blob**: the stored bytes of an image, identified by their SHA-256
+      digest (`sha256:<64 hex>`). Identical bytes are stored only once.
+    - **Many records, one blob**: uploading the same file twice, or creating
+      a record from an existing `blob_digest`, creates separate records that
+      share one blob. **Tags always belong to the record**, so each record
+      keeps its own independent tags.
+
+    ## Processing lifecycle
+
+    New records start as `pending`. The processor reads the image's
+    dimensions and creates a thumbnail (longest side at most 320 px). It then
+    sets the status to `ready`, or to `failed` with a `processing_error`.
+    Poll `GET /v1/images/{id}` to observe the change.
+
+    ## Request IDs
+
+    Every response carries an `X-Request-Id` header. Send your own value to
+    correlate a request across all backend service logs.
+
+# The API has no authentication (local/class deployment).
+security: []
+
+servers:
+  - url: http://localhost:8080
+    description: Local docker compose stack (`make up`)
+
+tags:
+  - name: Images
+    description: Create, read, list and tag image records.
+  - name: Content
+    description: Download original images and thumbnails.
+
+paths:
+  /v1/images:
+    post:
+      operationId: createImage
+      tags: [Images]
+      summary: Create an image record
+      description: |
+        Creates a new image record. There are two request formats:
+
+        - **`multipart/form-data`** uploads a new file. It is streamed to
+          storage. If identical bytes already exist they are reused, and the
+          `X-Blob-Deduplicated` response header is `true`.
+        - **`application/json`** creates a record that references an
+          already stored blob by `blob_digest`, without re-uploading it.
+
+        Either way, a **new record with its own tags** is created.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateImageUpload'
+            encoding:
+              file:
+                contentType: image/jpeg, image/png, image/gif, image/webp, image/bmp
+              tags:
+                contentType: application/json
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateImageFromBlob'
+            examples:
+              reference:
+                summary: New record for an already stored file
+                value:
+                  blob_digest: sha256:d30dfcb6e8fa3307512163209e418c93d8ebb94028c54a4377106038961cc2fc
+                  original_filename: copy.jpg
+                  tags:
+                    via: reference
+      responses:
+        '201':
+          description: Record created. Processing has been queued and `status` is `pending`.
+          headers:
+            Location:
+              description: URL of the new record.
+              schema:
+                type: string
+                example: /v1/images/01a1e1a9-a193-749c-ad12-ca57b1457852
+            X-Blob-Deduplicated:
+              description: |
+                `true` if the uploaded bytes were already stored and have been
+                reused. Always `false` for `application/json` requests.
+              schema:
+                type: boolean
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Image'
+              examples:
+                created:
+                  $ref: '#/components/examples/PendingImage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/BlobNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+    get:
+      operationId: listImages
+      tags: [Images]
+      summary: List image records
+      description: |
+        Lists records newest first. All filters are combined with AND.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: tag
+          in: query
+          description: |
+            Tag filter in the form `key=value` (split at the first `=`). Repeat
+            the parameter to require several tags. Matching is exact and
+            case-sensitive. Use `key=` to match a tag with an empty value.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 20
+            items:
+              type: string
+              pattern: '^[^=]+=.*$'
+          examples:
+            single:
+              value: [camera=X-T5]
+            multiple:
+              value: [camera=X-T5, project/alpha=launch]
+        - name: blob_digest
+          in: query
+          description: Only records that reference this stored file.
+          schema:
+            $ref: '#/components/schemas/BlobDigest'
+        - name: limit
+          in: query
+          description: Maximum number of records to return. `0` or omitted means 20.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          description: Number of records to skip.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Matching records.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /v1/images/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ImageId'
+      - $ref: '#/components/parameters/RequestId'
+
+    get:
+      operationId: getImage
+      tags: [Images]
+      summary: Get an image record
+      responses:
+        '200':
+          description: The record.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Image'
+              examples:
+                ready:
+                  $ref: '#/components/examples/ReadyImage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+    patch:
+      operationId: updateImageTags
+      tags: [Images]
+      summary: Update a record's tags
+      description: |
+        Applies a JSON Merge Patch ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396))
+        to the record's tags:
+
+        - `"key": "value"` adds or overwrites a tag.
+        - `"key": null` removes a tag. Removing a missing key is a no-op.
+        - Keys that aren't mentioned are left unchanged.
+
+        Only this record changes. Other records that share the same blob are
+        unaffected. The result may hold at most 50 tags.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/TagPatch'
+            examples:
+              setAndRemove:
+                summary: Set two tags, remove one
+                value:
+                  tags:
+                    camera: X-H2
+                    rating: '5'
+                    draft: null
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagPatch'
+      responses:
+        '200':
+          description: The updated record.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Image'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /v1/images/{id}/content:
+    parameters:
+      - $ref: '#/components/parameters/ImageId'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/IfNoneMatch'
+    get:
+      operationId: getImageContent
+      tags: [Content]
+      summary: Download the original image
+      responses:
+        '200':
+          description: The original image bytes.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Content-Length:
+              $ref: '#/components/headers/ContentLength'
+            Content-Disposition:
+              description: '`inline` with the original filename, when one is known.'
+              schema:
+                type: string
+                example: inline; filename=photo.jpg
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            image/jpeg:
+              schema: { type: string, contentMediaType: image/jpeg }
+            image/png:
+              schema: { type: string, contentMediaType: image/png }
+            image/gif:
+              schema: { type: string, contentMediaType: image/gif }
+            image/webp:
+              schema: { type: string, contentMediaType: image/webp }
+            image/bmp:
+              schema: { type: string, contentMediaType: image/bmp }
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /v1/images/{id}/thumbnail:
+    parameters:
+      - $ref: '#/components/parameters/ImageId'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/IfNoneMatch'
+    get:
+      operationId: getImageThumbnail
+      tags: [Content]
+      summary: Download the thumbnail
+      description: |
+        Available once `status` is `ready`. Thumbnails fit within 320×320 px
+        and keep the aspect ratio; images are never upscaled. JPEG originals
+        produce JPEG thumbnails. All other formats produce PNG, which keeps
+        transparency.
+      responses:
+        '200':
+          description: The thumbnail bytes.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Content-Length:
+              $ref: '#/components/headers/ContentLength'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            image/jpeg:
+              schema: { type: string, contentMediaType: image/jpeg }
+            image/png:
+              schema: { type: string, contentMediaType: image/png }
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: |
+            The record does not exist (`not_found`), or it has no thumbnail
+            yet because it is `pending` or `failed` (`thumbnail_not_available`).
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notReady:
+                  value:
+                    error:
+                      code: thumbnail_not_available
+                      message: thumbnail not available; image status is pending
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+components:
+  parameters:
+    ImageId:
+      name: id
+      in: path
+      required: true
+      description: Image record ID (UUIDv7).
+      schema:
+        type: string
+        format: uuid
+      example: 01a1e1a9-a193-749c-ad12-ca57b1457852
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Optional correlation ID (max 128 chars). Generated by the server if omitted.
+      schema:
+        type: string
+        maxLength: 128
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: An `ETag` from a previous response. If it still matches, the server returns `304`.
+      schema:
+        type: string
+
+  headers:
+    RequestId:
+      description: Correlation ID for this request (echoed back, or generated).
+      schema:
+        type: string
+    ETag:
+      description: The quoted content digest. Content is immutable, so it can be cached indefinitely.
+      schema:
+        type: string
+        example: '"sha256:d30dfcb6e8fa3307512163209e418c93d8ebb94028c54a4377106038961cc2fc"'
+    ContentLength:
+      description: Size in bytes.
+      schema:
+        type: integer
+
+  schemas:
+    BlobDigest:
+      type: string
+      description: SHA-256 digest of the stored bytes.
+      pattern: '^sha256:[0-9a-f]{64}$'
+      example: sha256:d30dfcb6e8fa3307512163209e418c93d8ebb94028c54a4377106038961cc2fc
+
+    TagKey:
+      type: string
+      description: |
+        1–128 characters. Must start with a letter or digit. After that,
+        letters, digits and `_ . : / -` are allowed. Unicode letters are
+        allowed. Keys are case-sensitive, and there is no whitespace and no `=`.
+      minLength: 1
+      maxLength: 128
+      pattern: '^[\p{L}\p{N}][\p{L}\p{N}_.:/-]*$'
+      examples: [camera.model, project/alpha, geo:lat]
+
+    TagValue:
+      type: string
+      description: 0–256 characters with no control characters. An empty value turns the tag into a plain label.
+      maxLength: 256
+
+    Tags:
+      type: object
+      description: User-defined key-value tags. These belong to this record only. At most 50.
+      maxProperties: 50
+      propertyNames:
+        $ref: '#/components/schemas/TagKey'
+      additionalProperties:
+        $ref: '#/components/schemas/TagValue'
+      example:
+        camera: X-T5
+        project/alpha: launch
+        draft: ''
+
+    ProcessingStatus:
+      type: string
+      enum: [pending, ready, failed]
+      description: |
+        - `pending`: queued for processing
+        - `ready`: dimensions and thumbnail are available
+        - `failed`: the image could not be processed (see `processing_error`)
+
+    Image:
+      type: object
+      required: [id, blob_digest, size_bytes, content_type, original_filename, tags, status, created_at, updated_at, links]
+      properties:
+        id:
+          type: string
+          format: uuid
+        blob_digest:
+          $ref: '#/components/schemas/BlobDigest'
+        size_bytes:
+          type: integer
+          format: int64
+          minimum: 1
+        content_type:
+          type: string
+          description: Detected from the file's bytes, never taken from the client.
+          enum: [image/jpeg, image/png, image/gif, image/webp, image/bmp]
+        original_filename:
+          type: string
+          description: Filename supplied at upload, or an empty string.
+        tags:
+          $ref: '#/components/schemas/Tags'
+        status:
+          $ref: '#/components/schemas/ProcessingStatus'
+        width:
+          type: integer
+          description: Width in pixels. Present when `status` is `ready`.
+        height:
+          type: integer
+          description: Height in pixels. Present when `status` is `ready`.
+        processing_error:
+          type: string
+          description: Present when `status` is `failed`.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          description: Changes when tags are updated or processing completes.
+        links:
+          type: object
+          required: [self, content]
+          properties:
+            self:
+              type: string
+            content:
+              type: string
+            thumbnail:
+              type: string
+              description: Present once a thumbnail exists.
+
+    ImageList:
+      type: object
+      required: [images]
+      properties:
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/Image'
+
+    CreateImageUpload:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          contentMediaType: application/octet-stream
+          description: |
+            The image (JPEG, PNG, GIF, WebP or BMP), up to 32 MiB. The type is
+            detected from the bytes.
+        tags:
+          $ref: '#/components/schemas/Tags'
+
+    CreateImageFromBlob:
+      type: object
+      additionalProperties: false
+      required: [blob_digest]
+      properties:
+        blob_digest:
+          $ref: '#/components/schemas/BlobDigest'
+        original_filename:
+          type: string
+          maxLength: 255
+        tags:
+          $ref: '#/components/schemas/Tags'
+
+    TagPatch:
+      type: object
+      additionalProperties: false
+      required: [tags]
+      properties:
+        tags:
+          type: object
+          description: '`string` sets a tag; `null` removes it.'
+          propertyNames:
+            $ref: '#/components/schemas/TagKey'
+          additionalProperties:
+            oneOf:
+              - $ref: '#/components/schemas/TagValue'
+              - type: 'null'
+
+    FieldViolation:
+      type: object
+      required: [field, description]
+      properties:
+        field:
+          type: string
+          description: The offending field, e.g. `tags.bad key`.
+        description:
+          type: string
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code.
+              enum:
+                - invalid_argument
+                - not_found
+                - failed_precondition
+                - unsupported_media_type
+                - too_large
+                - resource_exhausted
+                - thumbnail_not_available
+                - unavailable
+                - deadline_exceeded
+                - internal
+            message:
+              type: string
+              description: Human-readable explanation.
+            violations:
+              type: array
+              description: Per-field problems, e.g. one entry per invalid tag. Omitted when empty.
+              items:
+                $ref: '#/components/schemas/FieldViolation'
+
+  examples:
+    PendingImage:
+      value:
+        id: 01a1e1a9-a193-749c-ad12-ca57b1457852
+        blob_digest: sha256:d30dfcb6e8fa3307512163209e418c93d8ebb94028c54a4377106038961cc2fc
+        size_bytes: 43423
+        content_type: image/jpeg
+        original_filename: photo.jpg
+        tags:
+          camera: X-T5
+          project/alpha: launch
+        status: pending
+        created_at: '2026-11-15T23:59:01Z'
+        updated_at: '2026-11-15T23:59:01Z'
+        links:
+          self: /v1/images/01a1e1a9-a193-749c-ad12-ca57b1457852
+          content: /v1/images/01a1e1a9-a193-749c-ad12-ca57b1457852/content
+    ReadyImage:
+      value:
+        id: 01a1e1a9-a193-749c-ad12-ca57b1457852
+        blob_digest: sha256:d30dfcb6e8fa3307512163209e418c93d8ebb94028c54a4377106038961cc2fc
+        size_bytes: 43423
+        content_type: image/jpeg
+        original_filename: photo.jpg
+        tags:
+          camera: X-T5
+          project/alpha: launch
+        status: ready
+        width: 1200
+        height: 800
+        created_at: '2026-11-15T23:59:01Z'
+        updated_at: '2026-11-15T23:59:03Z'
+        links:
+          self: /v1/images/01a1e1a9-a193-749c-ad12-ca57b1457852
+          content: /v1/images/01a1e1a9-a193-749c-ad12-ca57b1457852/content
+          thumbnail: /v1/images/01a1e1a9-a193-749c-ad12-ca57b1457852/thumbnail
+
+  responses:
+    BadRequest:
+      description: The request is invalid. For tag errors, `violations` lists every problem.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalidTags:
+              value:
+                error:
+                  code: invalid_argument
+                  message: invalid tags
+                  violations:
+                    - field: tags.bad key
+                      description: 'key must start with a letter or digit and contain only letters, digits, _ . : / -'
+    NotFound:
+      description: No image record with this ID.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: not_found
+              message: image not found
+    BlobNotFound:
+      description: '`blob_digest` does not refer to a stored file.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: failed_precondition
+              message: blob does not exist; upload it first
+    TooLarge:
+      description: The upload exceeds the 32 MiB limit (`too_large` or `resource_exhausted`).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnsupportedMediaType:
+      description: The request body is neither `multipart/form-data` nor `application/json`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotModified:
+      description: The content matches `If-None-Match`; the body is empty.
+    InternalError:
+      description: Unexpected server error.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: A backend service is temporarily unavailable.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
