@@ -112,15 +112,20 @@ func (w *Worker) handle(ctx context.Context, msg jetstream.Msg) {
 		err = w.complete(jctx, &catalogv1.CompleteProcessingRequest{
 			Id: ev.GetImageId(), Success: true,
 			Width: int32(result.Width), Height: int32(result.Height), ThumbnailDigest: result.thumbDigest,
+			Exif: result.exif,
 		})
 		if err == nil {
-			log.Info("image processed", "width", result.Width, "height", result.Height, "duration", time.Since(start))
+			log.Info("image processed", "width", result.Width, "height", result.Height,
+				"has_taken_at", result.exif.TakenAt != nil, "has_location", result.exif.Latitude != nil,
+				"duration", time.Since(start))
 			_ = msg.Ack()
 			return
 		}
 	case errors.Is(err, imaging.ErrInvalidImage):
 		log.Warn("image cannot be processed", "error", err)
-		if err = w.complete(jctx, failed(&ev, err)); err == nil {
+		req := failed(&ev, err)
+		req.Exif = result.exif // EXIF may be readable even if the pixels are not
+		if err = w.complete(jctx, req); err == nil {
 			_ = msg.Ack()
 			return
 		}
@@ -141,6 +146,7 @@ func (w *Worker) handle(ctx context.Context, msg jetstream.Msg) {
 type result struct {
 	imaging.Result
 	thumbDigest string
+	exif        *catalogv1.ExifMetadata
 }
 
 func (w *Worker) process(ctx context.Context, ev *eventsv1.ImageCreated) (result, error) {
@@ -154,9 +160,10 @@ func (w *Worker) process(ctx context.Context, ev *eventsv1.ImageCreated) (result
 		return result{}, fmt.Errorf("download: %w", err)
 	}
 
+	exif := exifProto(imaging.ExtractMetadata(data))
 	res, err := imaging.Thumbnail(data, w.cfg.ThumbnailMax)
 	if err != nil {
-		return result{}, err
+		return result{exif: exif}, err
 	}
 
 	// Thumbnails are just blobs too, so identical images share one.
@@ -164,7 +171,20 @@ func (w *Worker) process(ctx context.Context, ev *eventsv1.ImageCreated) (result
 	if err != nil {
 		return result{}, fmt.Errorf("upload thumbnail: %w", err)
 	}
-	return result{Result: res, thumbDigest: up.GetBlob().GetDigest()}, nil
+	return result{Result: res, thumbDigest: up.GetBlob().GetDigest(), exif: exif}, nil
+}
+
+// exifProto converts extracted metadata to the wire form. Missing values
+// stay unset, which the catalog stores as NULL.
+func exifProto(md imaging.Metadata) *catalogv1.ExifMetadata {
+	x := &catalogv1.ExifMetadata{Latitude: md.Latitude, Longitude: md.Longitude}
+	if md.TakenAt != nil {
+		x.TakenAt = proto.String(md.TakenAt.Format("2006-01-02T15:04:05"))
+		if md.UTCOffsetMinutes != nil {
+			x.TakenAtUtcOffsetMinutes = proto.Int32(int32(*md.UTCOffsetMinutes))
+		}
+	}
+	return x
 }
 
 func (w *Worker) complete(ctx context.Context, req *catalogv1.CompleteProcessingRequest) error {

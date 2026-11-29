@@ -90,8 +90,10 @@ type Image struct {
 	ProcessingError  string                 `protobuf:"bytes,11,opt,name=processing_error,json=processingError,proto3" json:"processing_error,omitempty"`
 	CreateTime       *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	UpdateTime       *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Filled in by the processor; unset until processing finishes.
+	Exif          *ExifMetadata `protobuf:"bytes,14,opt,name=exif,proto3" json:"exif,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Image) Reset() {
@@ -215,6 +217,88 @@ func (x *Image) GetUpdateTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Image) GetExif() *ExifMetadata {
+	if x != nil {
+		return x.Exif
+	}
+	return nil
+}
+
+// Metadata extracted from the file's EXIF block. An unset field means the
+// file does not contain that information.
+type ExifMetadata struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// When the photo was taken, as recorded by the camera:
+	// "YYYY-MM-DDTHH:MM:SS". EXIF stores a wall-clock time without a zone,
+	// so this is a local time, not an instant.
+	TakenAt *string `protobuf:"bytes,1,opt,name=taken_at,json=takenAt,proto3,oneof" json:"taken_at,omitempty"`
+	// Offset from UTC for taken_at, in minutes, when the file records one.
+	TakenAtUtcOffsetMinutes *int32 `protobuf:"varint,2,opt,name=taken_at_utc_offset_minutes,json=takenAtUtcOffsetMinutes,proto3,oneof" json:"taken_at_utc_offset_minutes,omitempty"`
+	// Decimal degrees; south and west are negative. Both or neither are set.
+	Latitude      *float64 `protobuf:"fixed64,3,opt,name=latitude,proto3,oneof" json:"latitude,omitempty"`
+	Longitude     *float64 `protobuf:"fixed64,4,opt,name=longitude,proto3,oneof" json:"longitude,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExifMetadata) Reset() {
+	*x = ExifMetadata{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExifMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExifMetadata) ProtoMessage() {}
+
+func (x *ExifMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExifMetadata.ProtoReflect.Descriptor instead.
+func (*ExifMetadata) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ExifMetadata) GetTakenAt() string {
+	if x != nil && x.TakenAt != nil {
+		return *x.TakenAt
+	}
+	return ""
+}
+
+func (x *ExifMetadata) GetTakenAtUtcOffsetMinutes() int32 {
+	if x != nil && x.TakenAtUtcOffsetMinutes != nil {
+		return *x.TakenAtUtcOffsetMinutes
+	}
+	return 0
+}
+
+func (x *ExifMetadata) GetLatitude() float64 {
+	if x != nil && x.Latitude != nil {
+		return *x.Latitude
+	}
+	return 0
+}
+
+func (x *ExifMetadata) GetLongitude() float64 {
+	if x != nil && x.Longitude != nil {
+		return *x.Longitude
+	}
+	return 0
+}
+
 type CreateImageRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	BlobDigest       string                 `protobuf:"bytes,1,opt,name=blob_digest,json=blobDigest,proto3" json:"blob_digest,omitempty"`
@@ -226,7 +310,7 @@ type CreateImageRequest struct {
 
 func (x *CreateImageRequest) Reset() {
 	*x = CreateImageRequest{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[1]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -238,7 +322,7 @@ func (x *CreateImageRequest) String() string {
 func (*CreateImageRequest) ProtoMessage() {}
 
 func (x *CreateImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[1]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -251,7 +335,7 @@ func (x *CreateImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateImageRequest.ProtoReflect.Descriptor instead.
 func (*CreateImageRequest) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{1}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CreateImageRequest) GetBlobDigest() string {
@@ -284,7 +368,7 @@ type CreateImageResponse struct {
 
 func (x *CreateImageResponse) Reset() {
 	*x = CreateImageResponse{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[2]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -296,7 +380,7 @@ func (x *CreateImageResponse) String() string {
 func (*CreateImageResponse) ProtoMessage() {}
 
 func (x *CreateImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[2]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -309,7 +393,7 @@ func (x *CreateImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateImageResponse.ProtoReflect.Descriptor instead.
 func (*CreateImageResponse) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{2}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CreateImageResponse) GetImage() *Image {
@@ -328,7 +412,7 @@ type GetImageRequest struct {
 
 func (x *GetImageRequest) Reset() {
 	*x = GetImageRequest{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[3]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -340,7 +424,7 @@ func (x *GetImageRequest) String() string {
 func (*GetImageRequest) ProtoMessage() {}
 
 func (x *GetImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[3]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -353,7 +437,7 @@ func (x *GetImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetImageRequest.ProtoReflect.Descriptor instead.
 func (*GetImageRequest) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{3}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetImageRequest) GetId() string {
@@ -372,7 +456,7 @@ type GetImageResponse struct {
 
 func (x *GetImageResponse) Reset() {
 	*x = GetImageResponse{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[4]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -384,7 +468,7 @@ func (x *GetImageResponse) String() string {
 func (*GetImageResponse) ProtoMessage() {}
 
 func (x *GetImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[4]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -397,7 +481,7 @@ func (x *GetImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetImageResponse.ProtoReflect.Descriptor instead.
 func (*GetImageResponse) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{4}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetImageResponse) GetImage() *Image {
@@ -417,7 +501,7 @@ type TagFilter struct {
 
 func (x *TagFilter) Reset() {
 	*x = TagFilter{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[5]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -429,7 +513,7 @@ func (x *TagFilter) String() string {
 func (*TagFilter) ProtoMessage() {}
 
 func (x *TagFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[5]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -442,7 +526,7 @@ func (x *TagFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TagFilter.ProtoReflect.Descriptor instead.
 func (*TagFilter) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{5}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *TagFilter) GetKey() string {
@@ -466,14 +550,22 @@ type ListImagesRequest struct {
 	// All filters must match.
 	TagFilters []*TagFilter `protobuf:"bytes,3,rep,name=tag_filters,json=tagFilters,proto3" json:"tag_filters,omitempty"`
 	// Only records that reference this blob.
-	BlobDigest    string `protobuf:"bytes,4,opt,name=blob_digest,json=blobDigest,proto3" json:"blob_digest,omitempty"`
+	BlobDigest string `protobuf:"bytes,4,opt,name=blob_digest,json=blobDigest,proto3" json:"blob_digest,omitempty"`
+	// Bounds on exif.taken_at (local wall-clock time, same format):
+	// taken_at >= taken_from and taken_at < taken_before.
+	TakenFrom   *string `protobuf:"bytes,5,opt,name=taken_from,json=takenFrom,proto3,oneof" json:"taken_from,omitempty"`
+	TakenBefore *string `protobuf:"bytes,6,opt,name=taken_before,json=takenBefore,proto3,oneof" json:"taken_before,omitempty"`
+	// true: only records with GPS coordinates; false: only records without.
+	HasLocation *bool `protobuf:"varint,7,opt,name=has_location,json=hasLocation,proto3,oneof" json:"has_location,omitempty"`
+	// Only records whose GPS position lies inside this box.
+	Bbox          *BoundingBox `protobuf:"bytes,8,opt,name=bbox,proto3" json:"bbox,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListImagesRequest) Reset() {
 	*x = ListImagesRequest{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[6]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -485,7 +577,7 @@ func (x *ListImagesRequest) String() string {
 func (*ListImagesRequest) ProtoMessage() {}
 
 func (x *ListImagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[6]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -498,7 +590,7 @@ func (x *ListImagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListImagesRequest.ProtoReflect.Descriptor instead.
 func (*ListImagesRequest) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{6}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListImagesRequest) GetLimit() int32 {
@@ -529,6 +621,104 @@ func (x *ListImagesRequest) GetBlobDigest() string {
 	return ""
 }
 
+func (x *ListImagesRequest) GetTakenFrom() string {
+	if x != nil && x.TakenFrom != nil {
+		return *x.TakenFrom
+	}
+	return ""
+}
+
+func (x *ListImagesRequest) GetTakenBefore() string {
+	if x != nil && x.TakenBefore != nil {
+		return *x.TakenBefore
+	}
+	return ""
+}
+
+func (x *ListImagesRequest) GetHasLocation() bool {
+	if x != nil && x.HasLocation != nil {
+		return *x.HasLocation
+	}
+	return false
+}
+
+func (x *ListImagesRequest) GetBbox() *BoundingBox {
+	if x != nil {
+		return x.Bbox
+	}
+	return nil
+}
+
+// A latitude/longitude rectangle. If min_longitude > max_longitude the box
+// crosses the antimeridian (e.g. 170 to -170).
+type BoundingBox struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MinLatitude   float64                `protobuf:"fixed64,1,opt,name=min_latitude,json=minLatitude,proto3" json:"min_latitude,omitempty"`
+	MaxLatitude   float64                `protobuf:"fixed64,2,opt,name=max_latitude,json=maxLatitude,proto3" json:"max_latitude,omitempty"`
+	MinLongitude  float64                `protobuf:"fixed64,3,opt,name=min_longitude,json=minLongitude,proto3" json:"min_longitude,omitempty"`
+	MaxLongitude  float64                `protobuf:"fixed64,4,opt,name=max_longitude,json=maxLongitude,proto3" json:"max_longitude,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoundingBox) Reset() {
+	*x = BoundingBox{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoundingBox) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoundingBox) ProtoMessage() {}
+
+func (x *BoundingBox) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoundingBox.ProtoReflect.Descriptor instead.
+func (*BoundingBox) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *BoundingBox) GetMinLatitude() float64 {
+	if x != nil {
+		return x.MinLatitude
+	}
+	return 0
+}
+
+func (x *BoundingBox) GetMaxLatitude() float64 {
+	if x != nil {
+		return x.MaxLatitude
+	}
+	return 0
+}
+
+func (x *BoundingBox) GetMinLongitude() float64 {
+	if x != nil {
+		return x.MinLongitude
+	}
+	return 0
+}
+
+func (x *BoundingBox) GetMaxLongitude() float64 {
+	if x != nil {
+		return x.MaxLongitude
+	}
+	return 0
+}
+
 type ListImagesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Images        []*Image               `protobuf:"bytes,1,rep,name=images,proto3" json:"images,omitempty"`
@@ -538,7 +728,7 @@ type ListImagesResponse struct {
 
 func (x *ListImagesResponse) Reset() {
 	*x = ListImagesResponse{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[7]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -550,7 +740,7 @@ func (x *ListImagesResponse) String() string {
 func (*ListImagesResponse) ProtoMessage() {}
 
 func (x *ListImagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[7]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -563,7 +753,7 @@ func (x *ListImagesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListImagesResponse.ProtoReflect.Descriptor instead.
 func (*ListImagesResponse) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{7}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListImagesResponse) GetImages() []*Image {
@@ -586,7 +776,7 @@ type UpdateImageTagsRequest struct {
 
 func (x *UpdateImageTagsRequest) Reset() {
 	*x = UpdateImageTagsRequest{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[8]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -598,7 +788,7 @@ func (x *UpdateImageTagsRequest) String() string {
 func (*UpdateImageTagsRequest) ProtoMessage() {}
 
 func (x *UpdateImageTagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[8]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -611,7 +801,7 @@ func (x *UpdateImageTagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateImageTagsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateImageTagsRequest) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{8}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateImageTagsRequest) GetId() string {
@@ -644,7 +834,7 @@ type UpdateImageTagsResponse struct {
 
 func (x *UpdateImageTagsResponse) Reset() {
 	*x = UpdateImageTagsResponse{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[9]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -656,7 +846,7 @@ func (x *UpdateImageTagsResponse) String() string {
 func (*UpdateImageTagsResponse) ProtoMessage() {}
 
 func (x *UpdateImageTagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[9]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -669,7 +859,7 @@ func (x *UpdateImageTagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateImageTagsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateImageTagsResponse) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{9}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateImageTagsResponse) GetImage() *Image {
@@ -687,13 +877,16 @@ type CompleteProcessingRequest struct {
 	Height          int32                  `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
 	ThumbnailDigest string                 `protobuf:"bytes,5,opt,name=thumbnail_digest,json=thumbnailDigest,proto3" json:"thumbnail_digest,omitempty"`
 	Error           string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Sent on success and on failure: EXIF can be readable even when the
+	// image itself cannot be decoded.
+	Exif          *ExifMetadata `protobuf:"bytes,7,opt,name=exif,proto3" json:"exif,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CompleteProcessingRequest) Reset() {
 	*x = CompleteProcessingRequest{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[10]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -705,7 +898,7 @@ func (x *CompleteProcessingRequest) String() string {
 func (*CompleteProcessingRequest) ProtoMessage() {}
 
 func (x *CompleteProcessingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[10]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -718,7 +911,7 @@ func (x *CompleteProcessingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteProcessingRequest.ProtoReflect.Descriptor instead.
 func (*CompleteProcessingRequest) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{10}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CompleteProcessingRequest) GetId() string {
@@ -763,6 +956,13 @@ func (x *CompleteProcessingRequest) GetError() string {
 	return ""
 }
 
+func (x *CompleteProcessingRequest) GetExif() *ExifMetadata {
+	if x != nil {
+		return x.Exif
+	}
+	return nil
+}
+
 type CompleteProcessingResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -771,7 +971,7 @@ type CompleteProcessingResponse struct {
 
 func (x *CompleteProcessingResponse) Reset() {
 	*x = CompleteProcessingResponse{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[11]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -783,7 +983,7 @@ func (x *CompleteProcessingResponse) String() string {
 func (*CompleteProcessingResponse) ProtoMessage() {}
 
 func (x *CompleteProcessingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[11]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -796,14 +996,14 @@ func (x *CompleteProcessingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteProcessingResponse.ProtoReflect.Descriptor instead.
 func (*CompleteProcessingResponse) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{11}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{13}
 }
 
 var File_imageapi_catalog_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_imageapi_catalog_v1_catalog_proto_rawDesc = "" +
 	"\n" +
-	"!imageapi/catalog/v1/catalog.proto\x12\x13imageapi.catalog.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd7\x04\n" +
+	"!imageapi/catalog/v1/catalog.proto\x12\x13imageapi.catalog.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8e\x05\n" +
 	"\x05Image\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vblob_digest\x18\x02 \x01(\tR\n" +
@@ -822,10 +1022,21 @@ const file_imageapi_catalog_v1_catalog_proto_rawDesc = "" +
 	"\vcreate_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x12;\n" +
 	"\vupdate_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"updateTime\x1a7\n" +
+	"updateTime\x125\n" +
+	"\x04exif\x18\x0e \x01(\v2!.imageapi.catalog.v1.ExifMetadataR\x04exif\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8a\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x84\x03\n" +
+	"\fExifMetadata\x12^\n" +
+	"\btaken_at\x18\x01 \x01(\tB>\xbaH;r927^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$H\x00R\atakenAt\x88\x01\x01\x12V\n" +
+	"\x1btaken_at_utc_offset_minutes\x18\x02 \x01(\x05B\x13\xbaH\x10\x1a\x0e\x18\xc8\x06(\xb8\xf9\xff\xff\xff\xff\xff\xff\xff\x01H\x01R\x17takenAtUtcOffsetMinutes\x88\x01\x01\x128\n" +
+	"\blatitude\x18\x03 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x80V@)\x00\x00\x00\x00\x00\x80V\xc0H\x02R\blatitude\x88\x01\x01\x12:\n" +
+	"\tlongitude\x18\x04 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x80f@)\x00\x00\x00\x00\x00\x80f\xc0H\x03R\tlongitude\x88\x01\x01B\v\n" +
+	"\t_taken_atB\x1e\n" +
+	"\x1c_taken_at_utc_offset_minutesB\v\n" +
+	"\t_latitudeB\f\n" +
+	"\n" +
+	"_longitude\"\x8a\x02\n" +
 	"\x12CreateImageRequest\x12=\n" +
 	"\vblob_digest\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^sha256:[0-9a-f]{64}$R\n" +
 	"blobDigest\x125\n" +
@@ -842,14 +1053,28 @@ const file_imageapi_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x05image\x18\x01 \x01(\v2\x1a.imageapi.catalog.v1.ImageR\x05image\"3\n" +
 	"\tTagFilter\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value\"\xc1\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"\x9c\x04\n" +
 	"\x11ListImagesRequest\x12\x1f\n" +
 	"\x05limit\x18\x01 \x01(\x05B\t\xbaH\x06\x1a\x04\x18d(\x00R\x05limit\x12\x1f\n" +
 	"\x06offset\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\x06offset\x12I\n" +
 	"\vtag_filters\x18\x03 \x03(\v2\x1e.imageapi.catalog.v1.TagFilterB\b\xbaH\x05\x92\x01\x02\x10\x14R\n" +
 	"tagFilters\x12\x1f\n" +
 	"\vblob_digest\x18\x04 \x01(\tR\n" +
-	"blobDigest\"H\n" +
+	"blobDigest\x12b\n" +
+	"\n" +
+	"taken_from\x18\x05 \x01(\tB>\xbaH;r927^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$H\x00R\ttakenFrom\x88\x01\x01\x12f\n" +
+	"\ftaken_before\x18\x06 \x01(\tB>\xbaH;r927^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$H\x01R\vtakenBefore\x88\x01\x01\x12&\n" +
+	"\fhas_location\x18\a \x01(\bH\x02R\vhasLocation\x88\x01\x01\x124\n" +
+	"\x04bbox\x18\b \x01(\v2 .imageapi.catalog.v1.BoundingBoxR\x04bboxB\r\n" +
+	"\v_taken_fromB\x0f\n" +
+	"\r_taken_beforeB\x0f\n" +
+	"\r_has_location\"\xf0\x02\n" +
+	"\vBoundingBox\x12:\n" +
+	"\fmin_latitude\x18\x01 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x80V@)\x00\x00\x00\x00\x00\x80V\xc0R\vminLatitude\x12:\n" +
+	"\fmax_latitude\x18\x02 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x80V@)\x00\x00\x00\x00\x00\x80V\xc0R\vmaxLatitude\x12<\n" +
+	"\rmin_longitude\x18\x03 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x80f@)\x00\x00\x00\x00\x00\x80f\xc0R\fminLongitude\x12<\n" +
+	"\rmax_longitude\x18\x04 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x80f@)\x00\x00\x00\x00\x00\x80f\xc0R\fmaxLongitude:m\xbaHj\x1ah\n" +
+	"\x13bbox.latitude_order\x12)min_latitude must not exceed max_latitude\x1a&this.min_latitude <= this.max_latitude\"H\n" +
 	"\x12ListImagesResponse\x122\n" +
 	"\x06images\x18\x01 \x03(\v2\x1a.imageapi.catalog.v1.ImageR\x06images\"\xd6\x01\n" +
 	"\x16UpdateImageTagsRequest\x12\x18\n" +
@@ -860,14 +1085,15 @@ const file_imageapi_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"K\n" +
 	"\x17UpdateImageTagsResponse\x120\n" +
-	"\x05image\x18\x01 \x01(\v2\x1a.imageapi.catalog.v1.ImageR\x05image\"\xbe\x01\n" +
+	"\x05image\x18\x01 \x01(\v2\x1a.imageapi.catalog.v1.ImageR\x05image\"\xf5\x01\n" +
 	"\x19CompleteProcessingRequest\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12\x18\n" +
 	"\asuccess\x18\x02 \x01(\bR\asuccess\x12\x14\n" +
 	"\x05width\x18\x03 \x01(\x05R\x05width\x12\x16\n" +
 	"\x06height\x18\x04 \x01(\x05R\x06height\x12)\n" +
 	"\x10thumbnail_digest\x18\x05 \x01(\tR\x0fthumbnailDigest\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\"\x1c\n" +
+	"\x05error\x18\x06 \x01(\tR\x05error\x125\n" +
+	"\x04exif\x18\a \x01(\v2!.imageapi.catalog.v1.ExifMetadataR\x04exif\"\x1c\n" +
 	"\x1aCompleteProcessingResponse*\x8f\x01\n" +
 	"\x10ProcessingStatus\x12!\n" +
 	"\x1dPROCESSING_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n" +
@@ -896,53 +1122,58 @@ func file_imageapi_catalog_v1_catalog_proto_rawDescGZIP() []byte {
 }
 
 var file_imageapi_catalog_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_imageapi_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_imageapi_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_imageapi_catalog_v1_catalog_proto_goTypes = []any{
 	(ProcessingStatus)(0),              // 0: imageapi.catalog.v1.ProcessingStatus
 	(*Image)(nil),                      // 1: imageapi.catalog.v1.Image
-	(*CreateImageRequest)(nil),         // 2: imageapi.catalog.v1.CreateImageRequest
-	(*CreateImageResponse)(nil),        // 3: imageapi.catalog.v1.CreateImageResponse
-	(*GetImageRequest)(nil),            // 4: imageapi.catalog.v1.GetImageRequest
-	(*GetImageResponse)(nil),           // 5: imageapi.catalog.v1.GetImageResponse
-	(*TagFilter)(nil),                  // 6: imageapi.catalog.v1.TagFilter
-	(*ListImagesRequest)(nil),          // 7: imageapi.catalog.v1.ListImagesRequest
-	(*ListImagesResponse)(nil),         // 8: imageapi.catalog.v1.ListImagesResponse
-	(*UpdateImageTagsRequest)(nil),     // 9: imageapi.catalog.v1.UpdateImageTagsRequest
-	(*UpdateImageTagsResponse)(nil),    // 10: imageapi.catalog.v1.UpdateImageTagsResponse
-	(*CompleteProcessingRequest)(nil),  // 11: imageapi.catalog.v1.CompleteProcessingRequest
-	(*CompleteProcessingResponse)(nil), // 12: imageapi.catalog.v1.CompleteProcessingResponse
-	nil,                                // 13: imageapi.catalog.v1.Image.TagsEntry
-	nil,                                // 14: imageapi.catalog.v1.CreateImageRequest.TagsEntry
-	nil,                                // 15: imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
-	(*timestamppb.Timestamp)(nil),      // 16: google.protobuf.Timestamp
+	(*ExifMetadata)(nil),               // 2: imageapi.catalog.v1.ExifMetadata
+	(*CreateImageRequest)(nil),         // 3: imageapi.catalog.v1.CreateImageRequest
+	(*CreateImageResponse)(nil),        // 4: imageapi.catalog.v1.CreateImageResponse
+	(*GetImageRequest)(nil),            // 5: imageapi.catalog.v1.GetImageRequest
+	(*GetImageResponse)(nil),           // 6: imageapi.catalog.v1.GetImageResponse
+	(*TagFilter)(nil),                  // 7: imageapi.catalog.v1.TagFilter
+	(*ListImagesRequest)(nil),          // 8: imageapi.catalog.v1.ListImagesRequest
+	(*BoundingBox)(nil),                // 9: imageapi.catalog.v1.BoundingBox
+	(*ListImagesResponse)(nil),         // 10: imageapi.catalog.v1.ListImagesResponse
+	(*UpdateImageTagsRequest)(nil),     // 11: imageapi.catalog.v1.UpdateImageTagsRequest
+	(*UpdateImageTagsResponse)(nil),    // 12: imageapi.catalog.v1.UpdateImageTagsResponse
+	(*CompleteProcessingRequest)(nil),  // 13: imageapi.catalog.v1.CompleteProcessingRequest
+	(*CompleteProcessingResponse)(nil), // 14: imageapi.catalog.v1.CompleteProcessingResponse
+	nil,                                // 15: imageapi.catalog.v1.Image.TagsEntry
+	nil,                                // 16: imageapi.catalog.v1.CreateImageRequest.TagsEntry
+	nil,                                // 17: imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
+	(*timestamppb.Timestamp)(nil),      // 18: google.protobuf.Timestamp
 }
 var file_imageapi_catalog_v1_catalog_proto_depIdxs = []int32{
-	13, // 0: imageapi.catalog.v1.Image.tags:type_name -> imageapi.catalog.v1.Image.TagsEntry
+	15, // 0: imageapi.catalog.v1.Image.tags:type_name -> imageapi.catalog.v1.Image.TagsEntry
 	0,  // 1: imageapi.catalog.v1.Image.status:type_name -> imageapi.catalog.v1.ProcessingStatus
-	16, // 2: imageapi.catalog.v1.Image.create_time:type_name -> google.protobuf.Timestamp
-	16, // 3: imageapi.catalog.v1.Image.update_time:type_name -> google.protobuf.Timestamp
-	14, // 4: imageapi.catalog.v1.CreateImageRequest.tags:type_name -> imageapi.catalog.v1.CreateImageRequest.TagsEntry
-	1,  // 5: imageapi.catalog.v1.CreateImageResponse.image:type_name -> imageapi.catalog.v1.Image
-	1,  // 6: imageapi.catalog.v1.GetImageResponse.image:type_name -> imageapi.catalog.v1.Image
-	6,  // 7: imageapi.catalog.v1.ListImagesRequest.tag_filters:type_name -> imageapi.catalog.v1.TagFilter
-	1,  // 8: imageapi.catalog.v1.ListImagesResponse.images:type_name -> imageapi.catalog.v1.Image
-	15, // 9: imageapi.catalog.v1.UpdateImageTagsRequest.upsert:type_name -> imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
-	1,  // 10: imageapi.catalog.v1.UpdateImageTagsResponse.image:type_name -> imageapi.catalog.v1.Image
-	2,  // 11: imageapi.catalog.v1.CatalogService.CreateImage:input_type -> imageapi.catalog.v1.CreateImageRequest
-	4,  // 12: imageapi.catalog.v1.CatalogService.GetImage:input_type -> imageapi.catalog.v1.GetImageRequest
-	7,  // 13: imageapi.catalog.v1.CatalogService.ListImages:input_type -> imageapi.catalog.v1.ListImagesRequest
-	9,  // 14: imageapi.catalog.v1.CatalogService.UpdateImageTags:input_type -> imageapi.catalog.v1.UpdateImageTagsRequest
-	11, // 15: imageapi.catalog.v1.CatalogService.CompleteProcessing:input_type -> imageapi.catalog.v1.CompleteProcessingRequest
-	3,  // 16: imageapi.catalog.v1.CatalogService.CreateImage:output_type -> imageapi.catalog.v1.CreateImageResponse
-	5,  // 17: imageapi.catalog.v1.CatalogService.GetImage:output_type -> imageapi.catalog.v1.GetImageResponse
-	8,  // 18: imageapi.catalog.v1.CatalogService.ListImages:output_type -> imageapi.catalog.v1.ListImagesResponse
-	10, // 19: imageapi.catalog.v1.CatalogService.UpdateImageTags:output_type -> imageapi.catalog.v1.UpdateImageTagsResponse
-	12, // 20: imageapi.catalog.v1.CatalogService.CompleteProcessing:output_type -> imageapi.catalog.v1.CompleteProcessingResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	18, // 2: imageapi.catalog.v1.Image.create_time:type_name -> google.protobuf.Timestamp
+	18, // 3: imageapi.catalog.v1.Image.update_time:type_name -> google.protobuf.Timestamp
+	2,  // 4: imageapi.catalog.v1.Image.exif:type_name -> imageapi.catalog.v1.ExifMetadata
+	16, // 5: imageapi.catalog.v1.CreateImageRequest.tags:type_name -> imageapi.catalog.v1.CreateImageRequest.TagsEntry
+	1,  // 6: imageapi.catalog.v1.CreateImageResponse.image:type_name -> imageapi.catalog.v1.Image
+	1,  // 7: imageapi.catalog.v1.GetImageResponse.image:type_name -> imageapi.catalog.v1.Image
+	7,  // 8: imageapi.catalog.v1.ListImagesRequest.tag_filters:type_name -> imageapi.catalog.v1.TagFilter
+	9,  // 9: imageapi.catalog.v1.ListImagesRequest.bbox:type_name -> imageapi.catalog.v1.BoundingBox
+	1,  // 10: imageapi.catalog.v1.ListImagesResponse.images:type_name -> imageapi.catalog.v1.Image
+	17, // 11: imageapi.catalog.v1.UpdateImageTagsRequest.upsert:type_name -> imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
+	1,  // 12: imageapi.catalog.v1.UpdateImageTagsResponse.image:type_name -> imageapi.catalog.v1.Image
+	2,  // 13: imageapi.catalog.v1.CompleteProcessingRequest.exif:type_name -> imageapi.catalog.v1.ExifMetadata
+	3,  // 14: imageapi.catalog.v1.CatalogService.CreateImage:input_type -> imageapi.catalog.v1.CreateImageRequest
+	5,  // 15: imageapi.catalog.v1.CatalogService.GetImage:input_type -> imageapi.catalog.v1.GetImageRequest
+	8,  // 16: imageapi.catalog.v1.CatalogService.ListImages:input_type -> imageapi.catalog.v1.ListImagesRequest
+	11, // 17: imageapi.catalog.v1.CatalogService.UpdateImageTags:input_type -> imageapi.catalog.v1.UpdateImageTagsRequest
+	13, // 18: imageapi.catalog.v1.CatalogService.CompleteProcessing:input_type -> imageapi.catalog.v1.CompleteProcessingRequest
+	4,  // 19: imageapi.catalog.v1.CatalogService.CreateImage:output_type -> imageapi.catalog.v1.CreateImageResponse
+	6,  // 20: imageapi.catalog.v1.CatalogService.GetImage:output_type -> imageapi.catalog.v1.GetImageResponse
+	10, // 21: imageapi.catalog.v1.CatalogService.ListImages:output_type -> imageapi.catalog.v1.ListImagesResponse
+	12, // 22: imageapi.catalog.v1.CatalogService.UpdateImageTags:output_type -> imageapi.catalog.v1.UpdateImageTagsResponse
+	14, // 23: imageapi.catalog.v1.CatalogService.CompleteProcessing:output_type -> imageapi.catalog.v1.CompleteProcessingResponse
+	19, // [19:24] is the sub-list for method output_type
+	14, // [14:19] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_imageapi_catalog_v1_catalog_proto_init() }
@@ -950,13 +1181,15 @@ func file_imageapi_catalog_v1_catalog_proto_init() {
 	if File_imageapi_catalog_v1_catalog_proto != nil {
 		return
 	}
+	file_imageapi_catalog_v1_catalog_proto_msgTypes[1].OneofWrappers = []any{}
+	file_imageapi_catalog_v1_catalog_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_imageapi_catalog_v1_catalog_proto_rawDesc), len(file_imageapi_catalog_v1_catalog_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

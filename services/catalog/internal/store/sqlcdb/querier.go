@@ -17,6 +17,8 @@ type Querier interface {
 	GetImageForUpdate(ctx context.Context, id uuid.UUID) (Image, error)
 	InsertImage(ctx context.Context, arg InsertImageParams) (Image, error)
 	// tag_keys and tag_values are parallel arrays; every pair must match.
+	// Every NULL filter is ignored. A bbox with min_lon > max_lon wraps
+	// around the antimeridian.
 	ListImages(ctx context.Context, arg ListImagesParams) ([]Image, error)
 	ListTagsForImage(ctx context.Context, imageID uuid.UUID) ([]ListTagsForImageRow, error)
 	ListTagsForImages(ctx context.Context, imageIds []uuid.UUID) ([]ImageTag, error)

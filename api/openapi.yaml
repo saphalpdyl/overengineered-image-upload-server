@@ -24,9 +24,23 @@ info:
     ## Processing lifecycle
 
     New records start as `pending`. The processor reads the image's
-    dimensions and creates a thumbnail (longest side at most 320 px). It then
-    sets the status to `ready`, or to `failed` with a `processing_error`.
-    Poll `GET /v1/images/{id}` to observe the change.
+    dimensions, extracts EXIF metadata and creates a thumbnail (longest side
+    at most 320 px). It then sets the status to `ready`, or to `failed` with
+    a `processing_error`. Poll `GET /v1/images/{id}` to observe the change.
+
+    ## EXIF metadata
+
+    `taken_at`, `latitude` and `longitude` come from the file's EXIF block
+    (JPEG; also PNG `eXIf` and WebP `EXIF` chunks). They are always present
+    in a record and are `null` when the file does not contain that
+    information. While `status` is `pending` they are also `null`, because
+    extraction has not run yet.
+
+    `taken_at` is the camera's **local** time. EXIF normally stores no time
+    zone, so it is returned without an offset (`2024-05-01T14:30:00`). When
+    the file records one (EXIF 2.31 `OffsetTimeOriginal`), the offset is
+    appended (`2024-05-01T14:30:00+05:45`). The `taken_from`/`taken_to`
+    filters compare these local times.
 
     ## Request IDs
 
@@ -155,6 +169,48 @@ paths:
           description: Only records that reference this stored file.
           schema:
             $ref: '#/components/schemas/BlobDigest'
+        - name: taken_from
+          in: query
+          description: |
+            Only records whose `taken_at` is at or after this local date or
+            date-time. Records without `taken_at` never match.
+          schema:
+            type: string
+            pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2})?$'
+          examples:
+            date:
+              value: '2024-05-01'
+            dateTime:
+              value: '2024-05-01T09:00:00'
+        - name: taken_to
+          in: query
+          description: |
+            Only records whose `taken_at` is at or before this local date or
+            date-time (inclusive). A bare date includes the whole day.
+          schema:
+            type: string
+            pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2})?$'
+          example: '2024-05-31'
+        - name: has_location
+          in: query
+          description: '`true`: only records with GPS coordinates. `false`: only records without.'
+          schema:
+            type: boolean
+        - name: bbox
+          in: query
+          description: |
+            Only records whose GPS position lies inside this box, given as
+            `min_lon,min_lat,max_lon,max_lat` (GeoJSON order). If `min_lon` is
+            greater than `max_lon`, the box crosses the antimeridian.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 4
+            maxItems: 4
+            items:
+              type: number
+          example: [80.0, 26.3, 88.2, 30.5]
         - name: limit
           in: query
           description: Maximum number of records to return. `0` or omitted means 20.
@@ -457,7 +513,7 @@ components:
 
     Image:
       type: object
-      required: [id, blob_digest, size_bytes, content_type, original_filename, tags, status, created_at, updated_at, links]
+      required: [id, blob_digest, size_bytes, content_type, original_filename, tags, status, taken_at, latitude, longitude, created_at, updated_at, links]
       properties:
         id:
           type: string
@@ -468,6 +524,7 @@ components:
           type: integer
           format: int64
           minimum: 1
+          description: Size of the uploaded file in bytes.
         content_type:
           type: string
           description: Detected from the file's bytes, never taken from the client.
@@ -488,6 +545,26 @@ components:
         processing_error:
           type: string
           description: Present when `status` is `failed`.
+        taken_at:
+          type: [string, 'null']
+          description: |
+            When the photo was taken, from EXIF `DateTimeOriginal` (falling
+            back to `DateTimeDigitized`, then `DateTime`). Local camera time,
+            with a UTC offset only if the file records one. `null` if absent.
+          pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([+-][0-9]{2}:[0-9]{2})?$'
+          examples: ['2024-05-01T14:30:00+05:45', '2023-12-31T23:59:59']
+        latitude:
+          type: [number, 'null']
+          format: double
+          minimum: -90
+          maximum: 90
+          description: GPS latitude in decimal degrees (south is negative). `null` if absent.
+        longitude:
+          type: [number, 'null']
+          format: double
+          minimum: -180
+          maximum: 180
+          description: GPS longitude in decimal degrees (west is negative). `null` if absent.
         created_at:
           type: string
           format: date-time
@@ -610,6 +687,9 @@ components:
           camera: X-T5
           project/alpha: launch
         status: pending
+        taken_at: null
+        latitude: null
+        longitude: null
         created_at: '2026-11-15T23:59:01Z'
         updated_at: '2026-11-15T23:59:01Z'
         links:
@@ -628,6 +708,9 @@ components:
         status: ready
         width: 1200
         height: 800
+        taken_at: '2024-05-01T14:30:00+05:45'
+        latitude: 27.7172
+        longitude: 85.324
         created_at: '2026-11-15T23:59:01Z'
         updated_at: '2026-11-15T23:59:03Z'
         links:

@@ -19,15 +19,35 @@ SET status           = @status,
     height           = sqlc.narg('height'),
     thumbnail_digest = sqlc.narg('thumbnail_digest'),
     processing_error = sqlc.narg('processing_error'),
+    taken_at         = sqlc.narg('taken_at'),
+    taken_at_utc_offset_minutes = sqlc.narg('taken_at_utc_offset_minutes'),
+    latitude         = sqlc.narg('latitude'),
+    longitude        = sqlc.narg('longitude'),
     updated_at       = now()
 WHERE id = @id
 RETURNING *;
 
 -- name: ListImages :many
 -- tag_keys and tag_values are parallel arrays; every pair must match.
+-- Every NULL filter is ignored. A bbox with min_lon > max_lon wraps
+-- around the antimeridian.
 SELECT i.*
 FROM images i
 WHERE (sqlc.narg('blob_digest')::text IS NULL OR i.blob_digest = sqlc.narg('blob_digest')::text)
+  AND (sqlc.narg('taken_from')::timestamp IS NULL OR i.taken_at >= sqlc.narg('taken_from')::timestamp)
+  AND (sqlc.narg('taken_before')::timestamp IS NULL OR i.taken_at < sqlc.narg('taken_before')::timestamp)
+  AND (sqlc.narg('has_location')::boolean IS NULL OR (i.latitude IS NOT NULL) = sqlc.narg('has_location')::boolean)
+  AND (
+        sqlc.narg('min_lat')::double precision IS NULL
+        OR (
+            i.latitude BETWEEN sqlc.narg('min_lat')::double precision AND sqlc.narg('max_lat')::double precision
+            AND CASE
+                WHEN sqlc.narg('min_lon')::double precision <= sqlc.narg('max_lon')::double precision
+                    THEN i.longitude BETWEEN sqlc.narg('min_lon')::double precision AND sqlc.narg('max_lon')::double precision
+                ELSE i.longitude >= sqlc.narg('min_lon')::double precision OR i.longitude <= sqlc.narg('max_lon')::double precision
+            END
+        )
+  )
   AND (
         cardinality(@tag_keys::text[]) = 0
         OR (

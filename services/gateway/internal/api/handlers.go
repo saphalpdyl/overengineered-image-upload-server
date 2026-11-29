@@ -151,6 +151,10 @@ func (a *API) listImages(w http.ResponseWriter, r *http.Request) {
 		a.writeError(w, r, badRequest("offset must be an integer"))
 		return
 	}
+	if err := exifFilters(q, req); err != nil {
+		a.writeError(w, r, err)
+		return
+	}
 
 	res, err := a.catalog.ListImages(r.Context(), connect.NewRequest(req))
 	if err != nil {

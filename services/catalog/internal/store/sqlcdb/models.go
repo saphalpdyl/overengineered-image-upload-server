@@ -66,18 +66,22 @@ func (e ProcessingStatus) Valid() bool {
 }
 
 type Image struct {
-	ID               uuid.UUID
-	BlobDigest       string
-	SizeBytes        int64
-	ContentType      string
-	OriginalFilename string
-	Status           ProcessingStatus
-	Width            *int32
-	Height           *int32
-	ThumbnailDigest  *string
-	ProcessingError  *string
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	ID                      uuid.UUID
+	BlobDigest              string
+	SizeBytes               int64
+	ContentType             string
+	OriginalFilename        string
+	Status                  ProcessingStatus
+	Width                   *int32
+	Height                  *int32
+	ThumbnailDigest         *string
+	ProcessingError         *string
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	TakenAt                 *time.Time
+	TakenAtUtcOffsetMinutes *int32
+	Latitude                *float64
+	Longitude               *float64
 }
 
 type ImageTag struct {

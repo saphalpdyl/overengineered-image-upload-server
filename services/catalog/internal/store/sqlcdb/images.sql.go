@@ -7,6 +7,7 @@ package sqlcdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -18,18 +19,26 @@ SET status           = $1,
     height           = $3,
     thumbnail_digest = $4,
     processing_error = $5,
+    taken_at         = $6,
+    taken_at_utc_offset_minutes = $7,
+    latitude         = $8,
+    longitude        = $9,
     updated_at       = now()
-WHERE id = $6
-RETURNING id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at
+WHERE id = $10
+RETURNING id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at, taken_at, taken_at_utc_offset_minutes, latitude, longitude
 `
 
 type CompleteProcessingParams struct {
-	Status          ProcessingStatus
-	Width           *int32
-	Height          *int32
-	ThumbnailDigest *string
-	ProcessingError *string
-	ID              uuid.UUID
+	Status                  ProcessingStatus
+	Width                   *int32
+	Height                  *int32
+	ThumbnailDigest         *string
+	ProcessingError         *string
+	TakenAt                 *time.Time
+	TakenAtUtcOffsetMinutes *int32
+	Latitude                *float64
+	Longitude               *float64
+	ID                      uuid.UUID
 }
 
 func (q *Queries) CompleteProcessing(ctx context.Context, arg CompleteProcessingParams) (Image, error) {
@@ -39,6 +48,10 @@ func (q *Queries) CompleteProcessing(ctx context.Context, arg CompleteProcessing
 		arg.Height,
 		arg.ThumbnailDigest,
 		arg.ProcessingError,
+		arg.TakenAt,
+		arg.TakenAtUtcOffsetMinutes,
+		arg.Latitude,
+		arg.Longitude,
 		arg.ID,
 	)
 	var i Image
@@ -55,12 +68,16 @@ func (q *Queries) CompleteProcessing(ctx context.Context, arg CompleteProcessing
 		&i.ProcessingError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TakenAt,
+		&i.TakenAtUtcOffsetMinutes,
+		&i.Latitude,
+		&i.Longitude,
 	)
 	return i, err
 }
 
 const getImage = `-- name: GetImage :one
-SELECT id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at FROM images WHERE id = $1
+SELECT id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at, taken_at, taken_at_utc_offset_minutes, latitude, longitude FROM images WHERE id = $1
 `
 
 func (q *Queries) GetImage(ctx context.Context, id uuid.UUID) (Image, error) {
@@ -79,12 +96,16 @@ func (q *Queries) GetImage(ctx context.Context, id uuid.UUID) (Image, error) {
 		&i.ProcessingError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TakenAt,
+		&i.TakenAtUtcOffsetMinutes,
+		&i.Latitude,
+		&i.Longitude,
 	)
 	return i, err
 }
 
 const getImageForUpdate = `-- name: GetImageForUpdate :one
-SELECT id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at FROM images WHERE id = $1 FOR UPDATE
+SELECT id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at, taken_at, taken_at_utc_offset_minutes, latitude, longitude FROM images WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetImageForUpdate(ctx context.Context, id uuid.UUID) (Image, error) {
@@ -103,6 +124,10 @@ func (q *Queries) GetImageForUpdate(ctx context.Context, id uuid.UUID) (Image, e
 		&i.ProcessingError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TakenAt,
+		&i.TakenAtUtcOffsetMinutes,
+		&i.Latitude,
+		&i.Longitude,
 	)
 	return i, err
 }
@@ -110,7 +135,7 @@ func (q *Queries) GetImageForUpdate(ctx context.Context, id uuid.UUID) (Image, e
 const insertImage = `-- name: InsertImage :one
 INSERT INTO images (id, blob_digest, size_bytes, content_type, original_filename)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at
+RETURNING id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at, taken_at, taken_at_utc_offset_minutes, latitude, longitude
 `
 
 type InsertImageParams struct {
@@ -143,40 +168,74 @@ func (q *Queries) InsertImage(ctx context.Context, arg InsertImageParams) (Image
 		&i.ProcessingError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TakenAt,
+		&i.TakenAtUtcOffsetMinutes,
+		&i.Latitude,
+		&i.Longitude,
 	)
 	return i, err
 }
 
 const listImages = `-- name: ListImages :many
-SELECT i.id, i.blob_digest, i.size_bytes, i.content_type, i.original_filename, i.status, i.width, i.height, i.thumbnail_digest, i.processing_error, i.created_at, i.updated_at
+SELECT i.id, i.blob_digest, i.size_bytes, i.content_type, i.original_filename, i.status, i.width, i.height, i.thumbnail_digest, i.processing_error, i.created_at, i.updated_at, i.taken_at, i.taken_at_utc_offset_minutes, i.latitude, i.longitude
 FROM images i
 WHERE ($1::text IS NULL OR i.blob_digest = $1::text)
+  AND ($2::timestamp IS NULL OR i.taken_at >= $2::timestamp)
+  AND ($3::timestamp IS NULL OR i.taken_at < $3::timestamp)
+  AND ($4::boolean IS NULL OR (i.latitude IS NOT NULL) = $4::boolean)
   AND (
-        cardinality($2::text[]) = 0
+        $5::double precision IS NULL
+        OR (
+            i.latitude BETWEEN $5::double precision AND $6::double precision
+            AND CASE
+                WHEN $7::double precision <= $8::double precision
+                    THEN i.longitude BETWEEN $7::double precision AND $8::double precision
+                ELSE i.longitude >= $7::double precision OR i.longitude <= $8::double precision
+            END
+        )
+  )
+  AND (
+        cardinality($9::text[]) = 0
         OR (
             SELECT count(*)
             FROM image_tags t
-            JOIN (SELECT unnest($2::text[]) AS key, unnest($3::text[]) AS value) AS f
+            JOIN (SELECT unnest($9::text[]) AS key, unnest($10::text[]) AS value) AS f
               ON t.key = f.key AND t.value = f.value
             WHERE t.image_id = i.id
-        ) = cardinality($2::text[])
+        ) = cardinality($9::text[])
   )
 ORDER BY i.created_at DESC, i.id DESC
-LIMIT $5 OFFSET $4
+LIMIT $12 OFFSET $11
 `
 
 type ListImagesParams struct {
-	BlobDigest *string
-	TagKeys    []string
-	TagValues  []string
-	Off        int32
-	Lim        int32
+	BlobDigest  *string
+	TakenFrom   *time.Time
+	TakenBefore *time.Time
+	HasLocation *bool
+	MinLat      *float64
+	MaxLat      *float64
+	MinLon      *float64
+	MaxLon      *float64
+	TagKeys     []string
+	TagValues   []string
+	Off         int32
+	Lim         int32
 }
 
 // tag_keys and tag_values are parallel arrays; every pair must match.
+// Every NULL filter is ignored. A bbox with min_lon > max_lon wraps
+// around the antimeridian.
 func (q *Queries) ListImages(ctx context.Context, arg ListImagesParams) ([]Image, error) {
 	rows, err := q.db.Query(ctx, listImages,
 		arg.BlobDigest,
+		arg.TakenFrom,
+		arg.TakenBefore,
+		arg.HasLocation,
+		arg.MinLat,
+		arg.MaxLat,
+		arg.MinLon,
+		arg.MaxLon,
 		arg.TagKeys,
 		arg.TagValues,
 		arg.Off,
@@ -202,6 +261,10 @@ func (q *Queries) ListImages(ctx context.Context, arg ListImagesParams) ([]Image
 			&i.ProcessingError,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TakenAt,
+			&i.TakenAtUtcOffsetMinutes,
+			&i.Latitude,
+			&i.Longitude,
 		); err != nil {
 			return nil, err
 		}
@@ -214,7 +277,7 @@ func (q *Queries) ListImages(ctx context.Context, arg ListImagesParams) ([]Image
 }
 
 const touchImage = `-- name: TouchImage :one
-UPDATE images SET updated_at = now() WHERE id = $1 RETURNING id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at
+UPDATE images SET updated_at = now() WHERE id = $1 RETURNING id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at, taken_at, taken_at_utc_offset_minutes, latitude, longitude
 `
 
 func (q *Queries) TouchImage(ctx context.Context, id uuid.UUID) (Image, error) {
@@ -233,6 +296,10 @@ func (q *Queries) TouchImage(ctx context.Context, id uuid.UUID) (Image, error) {
 		&i.ProcessingError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TakenAt,
+		&i.TakenAtUtcOffsetMinutes,
+		&i.Latitude,
+		&i.Longitude,
 	)
 	return i, err
 }

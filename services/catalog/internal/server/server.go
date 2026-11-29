@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"maps"
 	"slices"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
@@ -28,6 +29,10 @@ import (
 )
 
 const defaultLimit = 20
+
+// wallClock is the format of EXIF times on the wire: a local date and time
+// without a zone (see ExifMetadata.taken_at).
+const wallClock = "2006-01-02T15:04:05"
 
 type Server struct {
 	pool  *pgxpool.Pool
@@ -120,6 +125,18 @@ func (s *Server) ListImages(ctx context.Context, req *connect.Request[catalogv1.
 	if d := m.GetBlobDigest(); d != "" {
 		params.BlobDigest = &d
 	}
+	var err error
+	if params.TakenFrom, err = parseWallClock("taken_from", m.TakenFrom); err != nil {
+		return nil, err
+	}
+	if params.TakenBefore, err = parseWallClock("taken_before", m.TakenBefore); err != nil {
+		return nil, err
+	}
+	params.HasLocation = m.HasLocation
+	if b := m.GetBbox(); b != nil {
+		minLat, maxLat, minLon, maxLon := b.GetMinLatitude(), b.GetMaxLatitude(), b.GetMinLongitude(), b.GetMaxLongitude()
+		params.MinLat, params.MaxLat, params.MinLon, params.MaxLon = &minLat, &maxLat, &minLon, &maxLon
+	}
 	seen := map[[2]string]bool{}
 	for _, f := range m.GetTagFilters() {
 		pair := [2]string{f.GetKey(), f.GetValue()}
@@ -207,6 +224,20 @@ func (s *Server) CompleteProcessing(ctx context.Context, req *connect.Request[ca
 		e := m.GetError()
 		p.Status, p.ProcessingError = sqlcdb.ProcessingStatusFailed, &e
 	}
+	// Fields the file does not have stay NULL; a reprocessed image
+	// overwrites whatever an earlier attempt stored.
+	if x := m.GetExif(); x != nil {
+		var err error
+		if p.TakenAt, err = parseWallClock("exif.taken_at", x.TakenAt); err != nil {
+			return nil, err
+		}
+		if p.TakenAt != nil {
+			p.TakenAtUtcOffsetMinutes = x.TakenAtUtcOffsetMinutes
+		}
+		if x.Latitude != nil && x.Longitude != nil {
+			p.Latitude, p.Longitude = x.Latitude, x.Longitude
+		}
+	}
 	if _, err := s.q.CompleteProcessing(ctx, p); err != nil {
 		return nil, notFound(err)
 	}
@@ -235,6 +266,22 @@ func loadTags(ctx context.Context, q *sqlcdb.Queries, id uuid.UUID) (map[string]
 		t[r.Key] = r.Value
 	}
 	return t, nil
+}
+
+// parseWallClock turns an optional "YYYY-MM-DDTHH:MM:SS" into a zone-less
+// time (time.UTC is only the container). protovalidate has checked the
+// shape; this also rejects impossible dates such as February 30th.
+func parseWallClock(field string, v *string) (*time.Time, error) {
+	if v == nil {
+		return nil, nil
+	}
+	t, err := time.Parse(wallClock, *v)
+	if err != nil {
+		return nil, connectx.InvalidArgument("invalid date-time", connectx.FieldViolation{
+			Field: field, Description: "must be a valid date-time like 2024-05-01T14:30:00",
+		})
+	}
+	return &t, nil
 }
 
 func notFound(err error) error {
@@ -273,6 +320,17 @@ func toProto(r sqlcdb.Image, t map[string]string) *catalogv1.Image {
 	}
 	if r.ProcessingError != nil {
 		img.ProcessingError = *r.ProcessingError
+	}
+	if r.TakenAt != nil || r.Latitude != nil {
+		x := &catalogv1.ExifMetadata{
+			TakenAtUtcOffsetMinutes: r.TakenAtUtcOffsetMinutes,
+			Latitude:                r.Latitude,
+			Longitude:               r.Longitude,
+		}
+		if r.TakenAt != nil {
+			x.TakenAt = proto.String(r.TakenAt.Format(wallClock))
+		}
+		img.Exif = x
 	}
 	return img
 }

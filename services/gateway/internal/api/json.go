@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -23,10 +24,14 @@ type imageJSON struct {
 	Status           string            `json:"status"`
 	Width            int32             `json:"width,omitempty"`
 	Height           int32             `json:"height,omitempty"`
-	ProcessingError  string            `json:"processing_error,omitempty"`
-	CreatedAt        time.Time         `json:"created_at"`
-	UpdatedAt        time.Time         `json:"updated_at"`
-	Links            map[string]string `json:"links"`
+	// EXIF metadata: always present, null when the file lacks it.
+	TakenAt         *string           `json:"taken_at"`
+	Latitude        *float64          `json:"latitude"`
+	Longitude       *float64          `json:"longitude"`
+	ProcessingError string            `json:"processing_error,omitempty"`
+	CreatedAt       time.Time         `json:"created_at"`
+	UpdatedAt       time.Time         `json:"updated_at"`
+	Links           map[string]string `json:"links"`
 }
 
 func toJSON(img *catalogv1.Image) imageJSON {
@@ -39,6 +44,10 @@ func toJSON(img *catalogv1.Image) imageJSON {
 	if t == nil {
 		t = map[string]string{}
 	}
+	x := img.GetExif()
+	if x == nil { // not processed yet: every EXIF field is null
+		x = &catalogv1.ExifMetadata{}
+	}
 	return imageJSON{
 		ID:               img.GetId(),
 		BlobDigest:       img.GetBlobDigest(),
@@ -49,11 +58,32 @@ func toJSON(img *catalogv1.Image) imageJSON {
 		Status:           statusName(img.GetStatus()),
 		Width:            img.GetWidth(),
 		Height:           img.GetHeight(),
+		TakenAt:          takenAt(x),
+		Latitude:         x.Latitude,
+		Longitude:        x.Longitude,
 		ProcessingError:  img.GetProcessingError(),
 		CreatedAt:        img.GetCreateTime().AsTime(),
 		UpdatedAt:        img.GetUpdateTime().AsTime(),
 		Links:            links,
 	}
+}
+
+// takenAt renders the camera's local time as ISO 8601, with the UTC
+// offset appended when the file recorded one: "2024-05-01T14:30:00+05:45".
+func takenAt(x *catalogv1.ExifMetadata) *string {
+	if x == nil || x.TakenAt == nil {
+		return nil
+	}
+	s := x.GetTakenAt()
+	if x.TakenAtUtcOffsetMinutes != nil {
+		off := x.GetTakenAtUtcOffsetMinutes()
+		sign := '+'
+		if off < 0 {
+			sign, off = '-', -off
+		}
+		s += fmt.Sprintf("%c%02d:%02d", sign, off/60, off%60)
+	}
+	return &s
 }
 
 func statusName(s catalogv1.ProcessingStatus) string {
