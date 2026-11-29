@@ -28,6 +28,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/images", a.listImages)
 	mux.HandleFunc("GET /v1/images/{id}", a.getImage)
 	mux.HandleFunc("PATCH /v1/images/{id}", a.updateTags)
+	mux.HandleFunc("DELETE /v1/images/{id}", a.deleteImage)
 	mux.HandleFunc("GET /v1/images/{id}/content", a.getContent)
 	mux.HandleFunc("GET /v1/images/{id}/thumbnail", a.getThumbnail)
 	return a.withRequestLog(mux)

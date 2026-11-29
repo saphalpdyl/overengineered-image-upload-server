@@ -869,6 +869,86 @@ func (x *UpdateImageTagsResponse) GetImage() *Image {
 	return nil
 }
 
+type DeleteImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteImageRequest) Reset() {
+	*x = DeleteImageRequest{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteImageRequest) ProtoMessage() {}
+
+func (x *DeleteImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteImageRequest.ProtoReflect.Descriptor instead.
+func (*DeleteImageRequest) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *DeleteImageRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteImageResponse) Reset() {
+	*x = DeleteImageResponse{}
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteImageResponse) ProtoMessage() {}
+
+func (x *DeleteImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteImageResponse.ProtoReflect.Descriptor instead.
+func (*DeleteImageResponse) Descriptor() ([]byte, []int) {
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{13}
+}
+
 type CompleteProcessingRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -886,7 +966,7 @@ type CompleteProcessingRequest struct {
 
 func (x *CompleteProcessingRequest) Reset() {
 	*x = CompleteProcessingRequest{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[12]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -898,7 +978,7 @@ func (x *CompleteProcessingRequest) String() string {
 func (*CompleteProcessingRequest) ProtoMessage() {}
 
 func (x *CompleteProcessingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[12]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -911,7 +991,7 @@ func (x *CompleteProcessingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteProcessingRequest.ProtoReflect.Descriptor instead.
 func (*CompleteProcessingRequest) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{12}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CompleteProcessingRequest) GetId() string {
@@ -971,7 +1051,7 @@ type CompleteProcessingResponse struct {
 
 func (x *CompleteProcessingResponse) Reset() {
 	*x = CompleteProcessingResponse{}
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[13]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -983,7 +1063,7 @@ func (x *CompleteProcessingResponse) String() string {
 func (*CompleteProcessingResponse) ProtoMessage() {}
 
 func (x *CompleteProcessingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[13]
+	mi := &file_imageapi_catalog_v1_catalog_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -996,7 +1076,7 @@ func (x *CompleteProcessingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteProcessingResponse.ProtoReflect.Descriptor instead.
 func (*CompleteProcessingResponse) Descriptor() ([]byte, []int) {
-	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{13}
+	return file_imageapi_catalog_v1_catalog_proto_rawDescGZIP(), []int{15}
 }
 
 var File_imageapi_catalog_v1_catalog_proto protoreflect.FileDescriptor
@@ -1085,7 +1165,10 @@ const file_imageapi_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"K\n" +
 	"\x17UpdateImageTagsResponse\x120\n" +
-	"\x05image\x18\x01 \x01(\v2\x1a.imageapi.catalog.v1.ImageR\x05image\"\xf5\x01\n" +
+	"\x05image\x18\x01 \x01(\v2\x1a.imageapi.catalog.v1.ImageR\x05image\".\n" +
+	"\x12DeleteImageRequest\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\"\x15\n" +
+	"\x13DeleteImageResponse\"\xf5\x01\n" +
 	"\x19CompleteProcessingRequest\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12\x18\n" +
 	"\asuccess\x18\x02 \x01(\bR\asuccess\x12\x14\n" +
@@ -1099,13 +1182,14 @@ const file_imageapi_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x1dPROCESSING_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19PROCESSING_STATUS_PENDING\x10\x01\x12\x1b\n" +
 	"\x17PROCESSING_STATUS_READY\x10\x02\x12\x1c\n" +
-	"\x18PROCESSING_STATUS_FAILED\x10\x032\x8f\x04\n" +
+	"\x18PROCESSING_STATUS_FAILED\x10\x032\xf1\x04\n" +
 	"\x0eCatalogService\x12`\n" +
 	"\vCreateImage\x12'.imageapi.catalog.v1.CreateImageRequest\x1a(.imageapi.catalog.v1.CreateImageResponse\x12W\n" +
 	"\bGetImage\x12$.imageapi.catalog.v1.GetImageRequest\x1a%.imageapi.catalog.v1.GetImageResponse\x12]\n" +
 	"\n" +
 	"ListImages\x12&.imageapi.catalog.v1.ListImagesRequest\x1a'.imageapi.catalog.v1.ListImagesResponse\x12l\n" +
-	"\x0fUpdateImageTags\x12+.imageapi.catalog.v1.UpdateImageTagsRequest\x1a,.imageapi.catalog.v1.UpdateImageTagsResponse\x12u\n" +
+	"\x0fUpdateImageTags\x12+.imageapi.catalog.v1.UpdateImageTagsRequest\x1a,.imageapi.catalog.v1.UpdateImageTagsResponse\x12`\n" +
+	"\vDeleteImage\x12'.imageapi.catalog.v1.DeleteImageRequest\x1a(.imageapi.catalog.v1.DeleteImageResponse\x12u\n" +
 	"\x12CompleteProcessing\x12..imageapi.catalog.v1.CompleteProcessingRequest\x1a/.imageapi.catalog.v1.CompleteProcessingResponseB\xed\x01\n" +
 	"\x17com.imageapi.catalog.v1B\fCatalogProtoP\x01ZVgithub.com/saphal/overengineered-image-upload-api/gen/go/imageapi/catalog/v1;catalogv1\xa2\x02\x03ICX\xaa\x02\x13Imageapi.Catalog.V1\xca\x02\x13Imageapi\\Catalog\\V1\xe2\x02\x1fImageapi\\Catalog\\V1\\GPBMetadata\xea\x02\x15Imageapi::Catalog::V1b\x06proto3"
 
@@ -1122,7 +1206,7 @@ func file_imageapi_catalog_v1_catalog_proto_rawDescGZIP() []byte {
 }
 
 var file_imageapi_catalog_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_imageapi_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_imageapi_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_imageapi_catalog_v1_catalog_proto_goTypes = []any{
 	(ProcessingStatus)(0),              // 0: imageapi.catalog.v1.ProcessingStatus
 	(*Image)(nil),                      // 1: imageapi.catalog.v1.Image
@@ -1137,40 +1221,44 @@ var file_imageapi_catalog_v1_catalog_proto_goTypes = []any{
 	(*ListImagesResponse)(nil),         // 10: imageapi.catalog.v1.ListImagesResponse
 	(*UpdateImageTagsRequest)(nil),     // 11: imageapi.catalog.v1.UpdateImageTagsRequest
 	(*UpdateImageTagsResponse)(nil),    // 12: imageapi.catalog.v1.UpdateImageTagsResponse
-	(*CompleteProcessingRequest)(nil),  // 13: imageapi.catalog.v1.CompleteProcessingRequest
-	(*CompleteProcessingResponse)(nil), // 14: imageapi.catalog.v1.CompleteProcessingResponse
-	nil,                                // 15: imageapi.catalog.v1.Image.TagsEntry
-	nil,                                // 16: imageapi.catalog.v1.CreateImageRequest.TagsEntry
-	nil,                                // 17: imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
-	(*timestamppb.Timestamp)(nil),      // 18: google.protobuf.Timestamp
+	(*DeleteImageRequest)(nil),         // 13: imageapi.catalog.v1.DeleteImageRequest
+	(*DeleteImageResponse)(nil),        // 14: imageapi.catalog.v1.DeleteImageResponse
+	(*CompleteProcessingRequest)(nil),  // 15: imageapi.catalog.v1.CompleteProcessingRequest
+	(*CompleteProcessingResponse)(nil), // 16: imageapi.catalog.v1.CompleteProcessingResponse
+	nil,                                // 17: imageapi.catalog.v1.Image.TagsEntry
+	nil,                                // 18: imageapi.catalog.v1.CreateImageRequest.TagsEntry
+	nil,                                // 19: imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
+	(*timestamppb.Timestamp)(nil),      // 20: google.protobuf.Timestamp
 }
 var file_imageapi_catalog_v1_catalog_proto_depIdxs = []int32{
-	15, // 0: imageapi.catalog.v1.Image.tags:type_name -> imageapi.catalog.v1.Image.TagsEntry
+	17, // 0: imageapi.catalog.v1.Image.tags:type_name -> imageapi.catalog.v1.Image.TagsEntry
 	0,  // 1: imageapi.catalog.v1.Image.status:type_name -> imageapi.catalog.v1.ProcessingStatus
-	18, // 2: imageapi.catalog.v1.Image.create_time:type_name -> google.protobuf.Timestamp
-	18, // 3: imageapi.catalog.v1.Image.update_time:type_name -> google.protobuf.Timestamp
+	20, // 2: imageapi.catalog.v1.Image.create_time:type_name -> google.protobuf.Timestamp
+	20, // 3: imageapi.catalog.v1.Image.update_time:type_name -> google.protobuf.Timestamp
 	2,  // 4: imageapi.catalog.v1.Image.exif:type_name -> imageapi.catalog.v1.ExifMetadata
-	16, // 5: imageapi.catalog.v1.CreateImageRequest.tags:type_name -> imageapi.catalog.v1.CreateImageRequest.TagsEntry
+	18, // 5: imageapi.catalog.v1.CreateImageRequest.tags:type_name -> imageapi.catalog.v1.CreateImageRequest.TagsEntry
 	1,  // 6: imageapi.catalog.v1.CreateImageResponse.image:type_name -> imageapi.catalog.v1.Image
 	1,  // 7: imageapi.catalog.v1.GetImageResponse.image:type_name -> imageapi.catalog.v1.Image
 	7,  // 8: imageapi.catalog.v1.ListImagesRequest.tag_filters:type_name -> imageapi.catalog.v1.TagFilter
 	9,  // 9: imageapi.catalog.v1.ListImagesRequest.bbox:type_name -> imageapi.catalog.v1.BoundingBox
 	1,  // 10: imageapi.catalog.v1.ListImagesResponse.images:type_name -> imageapi.catalog.v1.Image
-	17, // 11: imageapi.catalog.v1.UpdateImageTagsRequest.upsert:type_name -> imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
+	19, // 11: imageapi.catalog.v1.UpdateImageTagsRequest.upsert:type_name -> imageapi.catalog.v1.UpdateImageTagsRequest.UpsertEntry
 	1,  // 12: imageapi.catalog.v1.UpdateImageTagsResponse.image:type_name -> imageapi.catalog.v1.Image
 	2,  // 13: imageapi.catalog.v1.CompleteProcessingRequest.exif:type_name -> imageapi.catalog.v1.ExifMetadata
 	3,  // 14: imageapi.catalog.v1.CatalogService.CreateImage:input_type -> imageapi.catalog.v1.CreateImageRequest
 	5,  // 15: imageapi.catalog.v1.CatalogService.GetImage:input_type -> imageapi.catalog.v1.GetImageRequest
 	8,  // 16: imageapi.catalog.v1.CatalogService.ListImages:input_type -> imageapi.catalog.v1.ListImagesRequest
 	11, // 17: imageapi.catalog.v1.CatalogService.UpdateImageTags:input_type -> imageapi.catalog.v1.UpdateImageTagsRequest
-	13, // 18: imageapi.catalog.v1.CatalogService.CompleteProcessing:input_type -> imageapi.catalog.v1.CompleteProcessingRequest
-	4,  // 19: imageapi.catalog.v1.CatalogService.CreateImage:output_type -> imageapi.catalog.v1.CreateImageResponse
-	6,  // 20: imageapi.catalog.v1.CatalogService.GetImage:output_type -> imageapi.catalog.v1.GetImageResponse
-	10, // 21: imageapi.catalog.v1.CatalogService.ListImages:output_type -> imageapi.catalog.v1.ListImagesResponse
-	12, // 22: imageapi.catalog.v1.CatalogService.UpdateImageTags:output_type -> imageapi.catalog.v1.UpdateImageTagsResponse
-	14, // 23: imageapi.catalog.v1.CatalogService.CompleteProcessing:output_type -> imageapi.catalog.v1.CompleteProcessingResponse
-	19, // [19:24] is the sub-list for method output_type
-	14, // [14:19] is the sub-list for method input_type
+	13, // 18: imageapi.catalog.v1.CatalogService.DeleteImage:input_type -> imageapi.catalog.v1.DeleteImageRequest
+	15, // 19: imageapi.catalog.v1.CatalogService.CompleteProcessing:input_type -> imageapi.catalog.v1.CompleteProcessingRequest
+	4,  // 20: imageapi.catalog.v1.CatalogService.CreateImage:output_type -> imageapi.catalog.v1.CreateImageResponse
+	6,  // 21: imageapi.catalog.v1.CatalogService.GetImage:output_type -> imageapi.catalog.v1.GetImageResponse
+	10, // 22: imageapi.catalog.v1.CatalogService.ListImages:output_type -> imageapi.catalog.v1.ListImagesResponse
+	12, // 23: imageapi.catalog.v1.CatalogService.UpdateImageTags:output_type -> imageapi.catalog.v1.UpdateImageTagsResponse
+	14, // 24: imageapi.catalog.v1.CatalogService.DeleteImage:output_type -> imageapi.catalog.v1.DeleteImageResponse
+	16, // 25: imageapi.catalog.v1.CatalogService.CompleteProcessing:output_type -> imageapi.catalog.v1.CompleteProcessingResponse
+	20, // [20:26] is the sub-list for method output_type
+	14, // [14:20] is the sub-list for method input_type
 	14, // [14:14] is the sub-list for extension type_name
 	14, // [14:14] is the sub-list for extension extendee
 	0,  // [0:14] is the sub-list for field type_name
@@ -1189,7 +1277,7 @@ func file_imageapi_catalog_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_imageapi_catalog_v1_catalog_proto_rawDesc), len(file_imageapi_catalog_v1_catalog_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   17,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

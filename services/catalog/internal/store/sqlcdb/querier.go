@@ -12,6 +12,9 @@ import (
 
 type Querier interface {
 	CompleteProcessing(ctx context.Context, arg CompleteProcessingParams) (Image, error)
+	// Tags go with it (ON DELETE CASCADE). The blob lives in the blobstore's
+	// database and is deliberately left alone.
+	DeleteImage(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTags(ctx context.Context, imageID uuid.UUID, keys []string) error
 	GetImage(ctx context.Context, id uuid.UUID) (Image, error)
 	GetImageForUpdate(ctx context.Context, id uuid.UUID) (Image, error)

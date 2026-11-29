@@ -201,6 +201,17 @@ func (a *API) updateTags(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, toJSON(res.Msg.GetImage()))
 }
 
+// deleteImage removes the record, its tags and its metadata. The stored file
+// stays, so other records that reference it keep working.
+func (a *API) deleteImage(w http.ResponseWriter, r *http.Request) {
+	_, err := a.catalog.DeleteImage(r.Context(), connect.NewRequest(&catalogv1.DeleteImageRequest{Id: r.PathValue("id")}))
+	if err != nil {
+		a.writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (a *API) getContent(w http.ResponseWriter, r *http.Request) {
 	img, ok := a.lookup(w, r)
 	if !ok {

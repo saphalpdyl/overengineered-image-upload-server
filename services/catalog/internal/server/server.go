@@ -214,6 +214,21 @@ func (s *Server) UpdateImageTags(ctx context.Context, req *connect.Request[catal
 	return connect.NewResponse(&catalogv1.UpdateImageTagsResponse{Image: toProto(row, next)}), nil
 }
 
+// DeleteImage removes one record. The blob is not touched: other records may
+// still reference it, and orphaned blobs are left for a deferred cleanup.
+// If the processor is still working on this image, its CompleteProcessing
+// call will get NotFound, which it treats as "nothing to do".
+func (s *Server) DeleteImage(ctx context.Context, req *connect.Request[catalogv1.DeleteImageRequest]) (*connect.Response[catalogv1.DeleteImageResponse], error) {
+	n, err := s.q.DeleteImage(ctx, uuid.MustParse(req.Msg.GetId()))
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("image not found"))
+	}
+	return connect.NewResponse(&catalogv1.DeleteImageResponse{}), nil
+}
+
 func (s *Server) CompleteProcessing(ctx context.Context, req *connect.Request[catalogv1.CompleteProcessingRequest]) (*connect.Response[catalogv1.CompleteProcessingResponse], error) {
 	m := req.Msg
 	p := sqlcdb.CompleteProcessingParams{ID: uuid.MustParse(m.GetId())}

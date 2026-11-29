@@ -76,6 +76,20 @@ func (q *Queries) CompleteProcessing(ctx context.Context, arg CompleteProcessing
 	return i, err
 }
 
+const deleteImage = `-- name: DeleteImage :execrows
+DELETE FROM images WHERE id = $1
+`
+
+// Tags go with it (ON DELETE CASCADE). The blob lives in the blobstore's
+// database and is deliberately left alone.
+func (q *Queries) DeleteImage(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteImage, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getImage = `-- name: GetImage :one
 SELECT id, blob_digest, size_bytes, content_type, original_filename, status, width, height, thumbnail_digest, processing_error, created_at, updated_at, taken_at, taken_at_utc_offset_minutes, latitude, longitude FROM images WHERE id = $1
 `

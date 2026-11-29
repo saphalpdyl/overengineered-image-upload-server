@@ -13,6 +13,9 @@ service CatalogService {
   rpc GetImage(GetImageRequest) returns (GetImageResponse);
   rpc ListImages(ListImagesRequest) returns (ListImagesResponse);
   rpc UpdateImageTags(UpdateImageTagsRequest) returns (UpdateImageTagsResponse);
+  // Deletes the record with its tags and metadata. The blob it references is
+  // never deleted, so other records sharing it are unaffected.
+  rpc DeleteImage(DeleteImageRequest) returns (DeleteImageResponse);
   // Called by the processor when processing finishes.
   rpc CompleteProcessing(CompleteProcessingRequest) returns (CompleteProcessingResponse);
 }
@@ -149,6 +152,12 @@ message UpdateImageTagsRequest {
 message UpdateImageTagsResponse {
   Image image = 1;
 }
+
+message DeleteImageRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteImageResponse {}
 
 message CompleteProcessingRequest {
   string id = 1 [(buf.validate.field).string.uuid = true];

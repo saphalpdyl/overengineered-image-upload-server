@@ -44,6 +44,9 @@ const (
 	// CatalogServiceUpdateImageTagsProcedure is the fully-qualified name of the CatalogService's
 	// UpdateImageTags RPC.
 	CatalogServiceUpdateImageTagsProcedure = "/imageapi.catalog.v1.CatalogService/UpdateImageTags"
+	// CatalogServiceDeleteImageProcedure is the fully-qualified name of the CatalogService's
+	// DeleteImage RPC.
+	CatalogServiceDeleteImageProcedure = "/imageapi.catalog.v1.CatalogService/DeleteImage"
 	// CatalogServiceCompleteProcessingProcedure is the fully-qualified name of the CatalogService's
 	// CompleteProcessing RPC.
 	CatalogServiceCompleteProcessingProcedure = "/imageapi.catalog.v1.CatalogService/CompleteProcessing"
@@ -55,6 +58,9 @@ type CatalogServiceClient interface {
 	GetImage(context.Context, *connect.Request[v1.GetImageRequest]) (*connect.Response[v1.GetImageResponse], error)
 	ListImages(context.Context, *connect.Request[v1.ListImagesRequest]) (*connect.Response[v1.ListImagesResponse], error)
 	UpdateImageTags(context.Context, *connect.Request[v1.UpdateImageTagsRequest]) (*connect.Response[v1.UpdateImageTagsResponse], error)
+	// Deletes the record with its tags and metadata. The blob it references is
+	// never deleted, so other records sharing it are unaffected.
+	DeleteImage(context.Context, *connect.Request[v1.DeleteImageRequest]) (*connect.Response[v1.DeleteImageResponse], error)
 	// Called by the processor when processing finishes.
 	CompleteProcessing(context.Context, *connect.Request[v1.CompleteProcessingRequest]) (*connect.Response[v1.CompleteProcessingResponse], error)
 }
@@ -94,6 +100,12 @@ func NewCatalogServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(catalogServiceMethods.ByName("UpdateImageTags")),
 			connect.WithClientOptions(opts...),
 		),
+		deleteImage: connect.NewClient[v1.DeleteImageRequest, v1.DeleteImageResponse](
+			httpClient,
+			baseURL+CatalogServiceDeleteImageProcedure,
+			connect.WithSchema(catalogServiceMethods.ByName("DeleteImage")),
+			connect.WithClientOptions(opts...),
+		),
 		completeProcessing: connect.NewClient[v1.CompleteProcessingRequest, v1.CompleteProcessingResponse](
 			httpClient,
 			baseURL+CatalogServiceCompleteProcessingProcedure,
@@ -109,6 +121,7 @@ type catalogServiceClient struct {
 	getImage           *connect.Client[v1.GetImageRequest, v1.GetImageResponse]
 	listImages         *connect.Client[v1.ListImagesRequest, v1.ListImagesResponse]
 	updateImageTags    *connect.Client[v1.UpdateImageTagsRequest, v1.UpdateImageTagsResponse]
+	deleteImage        *connect.Client[v1.DeleteImageRequest, v1.DeleteImageResponse]
 	completeProcessing *connect.Client[v1.CompleteProcessingRequest, v1.CompleteProcessingResponse]
 }
 
@@ -132,6 +145,11 @@ func (c *catalogServiceClient) UpdateImageTags(ctx context.Context, req *connect
 	return c.updateImageTags.CallUnary(ctx, req)
 }
 
+// DeleteImage calls imageapi.catalog.v1.CatalogService.DeleteImage.
+func (c *catalogServiceClient) DeleteImage(ctx context.Context, req *connect.Request[v1.DeleteImageRequest]) (*connect.Response[v1.DeleteImageResponse], error) {
+	return c.deleteImage.CallUnary(ctx, req)
+}
+
 // CompleteProcessing calls imageapi.catalog.v1.CatalogService.CompleteProcessing.
 func (c *catalogServiceClient) CompleteProcessing(ctx context.Context, req *connect.Request[v1.CompleteProcessingRequest]) (*connect.Response[v1.CompleteProcessingResponse], error) {
 	return c.completeProcessing.CallUnary(ctx, req)
@@ -143,6 +161,9 @@ type CatalogServiceHandler interface {
 	GetImage(context.Context, *connect.Request[v1.GetImageRequest]) (*connect.Response[v1.GetImageResponse], error)
 	ListImages(context.Context, *connect.Request[v1.ListImagesRequest]) (*connect.Response[v1.ListImagesResponse], error)
 	UpdateImageTags(context.Context, *connect.Request[v1.UpdateImageTagsRequest]) (*connect.Response[v1.UpdateImageTagsResponse], error)
+	// Deletes the record with its tags and metadata. The blob it references is
+	// never deleted, so other records sharing it are unaffected.
+	DeleteImage(context.Context, *connect.Request[v1.DeleteImageRequest]) (*connect.Response[v1.DeleteImageResponse], error)
 	// Called by the processor when processing finishes.
 	CompleteProcessing(context.Context, *connect.Request[v1.CompleteProcessingRequest]) (*connect.Response[v1.CompleteProcessingResponse], error)
 }
@@ -178,6 +199,12 @@ func NewCatalogServiceHandler(svc CatalogServiceHandler, opts ...connect.Handler
 		connect.WithSchema(catalogServiceMethods.ByName("UpdateImageTags")),
 		connect.WithHandlerOptions(opts...),
 	)
+	catalogServiceDeleteImageHandler := connect.NewUnaryHandler(
+		CatalogServiceDeleteImageProcedure,
+		svc.DeleteImage,
+		connect.WithSchema(catalogServiceMethods.ByName("DeleteImage")),
+		connect.WithHandlerOptions(opts...),
+	)
 	catalogServiceCompleteProcessingHandler := connect.NewUnaryHandler(
 		CatalogServiceCompleteProcessingProcedure,
 		svc.CompleteProcessing,
@@ -194,6 +221,8 @@ func NewCatalogServiceHandler(svc CatalogServiceHandler, opts ...connect.Handler
 			catalogServiceListImagesHandler.ServeHTTP(w, r)
 		case CatalogServiceUpdateImageTagsProcedure:
 			catalogServiceUpdateImageTagsHandler.ServeHTTP(w, r)
+		case CatalogServiceDeleteImageProcedure:
+			catalogServiceDeleteImageHandler.ServeHTTP(w, r)
 		case CatalogServiceCompleteProcessingProcedure:
 			catalogServiceCompleteProcessingHandler.ServeHTTP(w, r)
 		default:
@@ -219,6 +248,10 @@ func (UnimplementedCatalogServiceHandler) ListImages(context.Context, *connect.R
 
 func (UnimplementedCatalogServiceHandler) UpdateImageTags(context.Context, *connect.Request[v1.UpdateImageTagsRequest]) (*connect.Response[v1.UpdateImageTagsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.catalog.v1.CatalogService.UpdateImageTags is not implemented"))
+}
+
+func (UnimplementedCatalogServiceHandler) DeleteImage(context.Context, *connect.Request[v1.DeleteImageRequest]) (*connect.Response[v1.DeleteImageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("imageapi.catalog.v1.CatalogService.DeleteImage is not implemented"))
 }
 
 func (UnimplementedCatalogServiceHandler) CompleteProcessing(context.Context, *connect.Request[v1.CompleteProcessingRequest]) (*connect.Response[v1.CompleteProcessingResponse], error) {

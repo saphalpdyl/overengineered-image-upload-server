@@ -56,7 +56,7 @@ servers:
 
 tags:
   - name: Images
-    description: Create, read, list and tag image records.
+    description: Create, read, list, tag and delete image records.
   - name: Content
     description: Download original images and thumbnails.
 
@@ -315,6 +315,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Image'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+    delete:
+      operationId: deleteImage
+      tags: [Images]
+      summary: Delete an image record
+      description: |
+        Deletes the record together with its tags and EXIF metadata.
+
+        The stored file is **not** deleted. Other records that reference the
+        same `blob_digest` keep working, and their tags are untouched. A file
+        that no longer has any records is left for a deferred cleanup process.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '204':
+          description: Deleted.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':

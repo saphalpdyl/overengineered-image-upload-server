@@ -12,6 +12,11 @@ SELECT * FROM images WHERE id = @id FOR UPDATE;
 -- name: TouchImage :one
 UPDATE images SET updated_at = now() WHERE id = @id RETURNING *;
 
+-- name: DeleteImage :execrows
+-- Tags go with it (ON DELETE CASCADE). The blob lives in the blobstore's
+-- database and is deliberately left alone.
+DELETE FROM images WHERE id = @id;
+
 -- name: CompleteProcessing :one
 UPDATE images
 SET status           = @status,
